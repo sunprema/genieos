@@ -82,7 +82,8 @@ config :genieos,
     Genieos.Decisions,
     Genieos.Skills,
     Genieos.Agents,
-    Genieos.Audit
+    Genieos.Audit,
+    Genieos.Graph
   ]
 
 # Configure the endpoint

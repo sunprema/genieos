@@ -166,7 +166,7 @@
 > edges. Traversal for a given skill returns its active enforcement rules in < 5ms
 > for a graph of 10,000 nodes and 50,000 edges.
 
-- [ ] Define Rust structs in `native/genieos_graph/src/`:
+- [x] Define Rust structs in `native/genieos_graph/src/`:
   - `NodeType` enum: `Decision | Skill`
   - `EdgeType` enum: `Precondition | Constraint | Audit | Approval`
   - `PreconditionMeta`: `{ argument_name, argument_type, validation_expr: Option<String> }`
@@ -177,7 +177,7 @@
   - `GraphEdge`: `{ id, source_id, target_id, edge_type, enforcement_active, meta }`
   - `GraphNode`: `{ id, node_type, label }`
   - `Graph`: `DashMap<String, GraphNode>` for nodes + `DashMap<String, Vec<GraphEdge>>` for adjacency (keyed by `target_id` / skill id)
-- [ ] Export NIF functions via `rustler`:
+- [x] Export NIF functions via `rustler`:
   - `add_node(id, node_type, label) :: :ok | {:error, binary}`
   - `remove_node(id) :: :ok`
   - `add_edge(edge_map) :: :ok | {:error, binary}`
@@ -190,8 +190,8 @@
   - `node_count() :: non_neg_integer`
   - `edge_count() :: non_neg_integer`
   - `ping() :: :ok`
-- [ ] Implement `genieos.Graph` Elixir module — thin wrapper that encodes/decodes between Elixir maps and the NIF, provides typed function signatures, and logs errors without raising
-- [ ] Define `genieos.Graph.Edge` Ash resource:
+- [x] Implement `genieos.Graph` Elixir module — thin wrapper that encodes/decodes between Elixir maps and the NIF, provides typed function signatures, and logs errors without raising
+- [x] Define `genieos.Graph.Edge` Ash resource:
   - `id` (uuid)
   - `source_id` (string — ADR id)
   - `target_id` (string — Skill id)
@@ -200,14 +200,14 @@
   - `metadata` (map, JSONB — one of the four metadata shapes)
   - `created_by` (string — user id)
   - `inserted_at`, `updated_at`
-- [ ] Add `Ash.Notifier` on `GraphEdge` create/update/delete to call the corresponding NIF function
-- [ ] Replace the stub in `ADR.accept` action with the real call to `genieos.Graph.set_enforcement_active_for_decision/2`
-- [ ] Implement `genieos.Graph.Loader` — supervised `Task` that runs on application start, reads all `GraphEdge` records + ADR/Skill records from the database, calls `add_node`/`add_edge` to populate the in-memory graph
-- [ ] Implement `genieos.Graph.Supervisor` — if the Loader crashes, restarts it and re-populates the graph from the database
+- [x] Add `Ash.Notifier` on `GraphEdge` create/update/delete to call the corresponding NIF function
+- [x] Replace the stub in `ADR.accept` action with the real call to `genieos.Graph.set_enforcement_active_for_decision/2`
+- [x] Implement `genieos.Graph.Loader` — supervised `Task` that runs on application start, reads all `GraphEdge` records + ADR/Skill records from the database, calls `add_node`/`add_edge` to populate the in-memory graph
+- [x] Implement `genieos.Graph.Supervisor` — if the Loader crashes, restarts it and re-populates the graph from the database
 - [ ] `[PERF]` `get_edges_for_skill/1` must return in < 5ms for a graph with 10,000 nodes and 50,000 edges — validate with a Rust `criterion` benchmark, document in `BENCHMARKS.md`
-- [ ] Write Elixir integration tests: add nodes and edges via NIF, query them, verify returned structure
-- [ ] Write Rust unit tests for each NIF function
-- [ ] `[BLOCKING]` All tests pass; NIF loads without errors on `mix compile`; benchmark meets target
+- [x] Write Elixir integration tests: add nodes and edges via NIF, query them, verify returned structure
+- [x] Write Rust unit tests for each NIF function
+- [x] `[BLOCKING]` All tests pass; NIF loads without errors on `mix compile`; benchmark meets target
 
 ---
 

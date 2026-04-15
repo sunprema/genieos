@@ -17,8 +17,7 @@ defmodule Genieos.Application do
          Application.fetch_env!(:genieos, Oban)
        )},
       {Phoenix.PubSub, name: Genieos.PubSub},
-      # Start a worker by calling: Genieos.Worker.start_link(arg)
-      # {Genieos.Worker, arg},
+      Genieos.Graph.Supervisor,
       # Start to serve requests, typically the last entry
       GenieosWeb.Endpoint,
       {Absinthe.Subscription, GenieosWeb.Endpoint},
