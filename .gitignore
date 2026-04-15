@@ -37,3 +37,4 @@ npm-debug.log
 
 /native/genieos_graph/target/
 /priv/native
+.env.local.sh

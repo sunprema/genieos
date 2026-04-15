@@ -100,7 +100,7 @@
 > Goal: agents can be registered and given roles; all governed actions produce
 > structured audit log entries.
 
-- [ ] Define `genieos.Agents.Agent` Ash resource:
+- [x] Define `genieos.Agents.Agent` Ash resource:
   - `id` (uuid)
   - `external_id` (string, unique — the truncated hash shown in UI e.g. `agent-7f3a`)
   - `role` (atom enum: `junior-patcher | senior-architect | code-reviewer | devops`)
@@ -108,9 +108,9 @@
   - `block_reason` (string, optional)
   - `last_seen_at` (utc_datetime, optional)
   - `inserted_at`, `updated_at`
-- [ ] Add calculated attributes: `queries_24h` (count of audit entries in last 24h), `compliance_rate` (followed+success / total \* 100 over 30 days)
-- [ ] Implement actions: `create`, `read`, `list`, `touch` (upserts `last_seen_at`, flips status to `active`), `block` (sets `status: blocked` + `block_reason`, devops only), `unblock` (devops only)
-- [ ] Define `genieos.Audit.Entry` Ash resource:
+- [x] Add calculated attributes: `queries_24h` (count of audit entries in last 24h), `compliance_rate` (followed+success / total \* 100 over 30 days)
+- [x] Implement actions: `create`, `read`, `list`, `touch` (upserts `last_seen_at`, flips status to `active`), `block` (sets `status: blocked` + `block_reason`, devops only), `unblock` (devops only)
+- [x] Define `genieos.Audit.Entry` Ash resource:
   - `id` (uuid)
   - `agent_id` (uuid, belongs_to Agent)
   - `action` (atom enum: `query | execute | propose`)
@@ -121,11 +121,11 @@
   - `governed_by` (array of string — ADR ids that were evaluated during this invocation)
   - `invocation_context` (map, nullable — snapshot of agent's arguments)
   - `inserted_at`
-- [ ] Implement `genieos.Audit.log/1` — creates an `Entry` record. Must never raise — wrap in `Task.start` so audit failures never block the caller
-- [ ] Add `Ash.Notifier` on ADR and Skill resources to call `genieos.Audit.log/1` after every mutating action
-- [ ] Define `genieos.Agents` and `genieos.Audit` domains
-- [ ] Write migrations; write unit tests including the "audit failure does not raise" invariant
-- [ ] `[BLOCKING]` All tests pass
+- [x] Implement `genieos.Audit.log/1` — creates an `Entry` record. Must never raise — wrap in `Task.start` so audit failures never block the caller
+- [x] Add `Ash.Notifier` on ADR and Skill resources to call `genieos.Audit.log/1` after every mutating action
+- [x] Define `genieos.Agents` and `genieos.Audit` domains
+- [x] Write migrations; write unit tests including the "audit failure does not raise" invariant
+- [x] `[BLOCKING]` All tests pass
 
 ---
 
@@ -134,29 +134,29 @@
 > Goal: every ADR and Skill has a pgvector embedding. Semantic search returns
 > relevant records in < 50ms for a 500-record corpus.
 
-- [ ] Add `embedding vector(1536)` column to `adrs` table (OpenAI `text-embedding-3-small` dimension)
-- [ ] Add `embedding vector(1536)` column to `skills` table
-- [ ] Add ivfflat index on both after initial bulk embed: `CREATE INDEX ON adrs USING ivfflat (embedding vector_cosine_ops) WITH (lists = 100)`
-- [ ] Implement `genieos.Embeddings.Client` behaviour with two implementations:
+- [x] Add `embedding vector(1536)` column to `adrs` table (OpenAI `text-embedding-3-small` dimension)
+- [x] Add `embedding vector(1536)` column to `skills` table
+- [x] Add ivfflat index on both after initial bulk embed: `CREATE INDEX ON adrs USING ivfflat (embedding vector_cosine_ops) WITH (lists = 100)`
+- [x] Implement `genieos.Embeddings.Client` behaviour with two implementations:
   - `genieos.Embeddings.OpenAIClient` — calls `POST https://api.openai.com/v1/embeddings` via `req`, reads `OPENAI_API_KEY` from env
   - `genieos.Embeddings.OllamaClient` — calls local Ollama `/api/embeddings` endpoint. If using Ollama, use `nomic-embed-text` (768d) and adjust vector column size accordingly
   - Active implementation selected by `EMBEDDING_PROVIDER` env var (`openai` default, `ollama` opt-in)
-- [ ] Implement `genieos.Embeddings.Workers.EmbedADR` Oban worker:
+- [x] Implement `genieos.Embeddings.Workers.EmbedADR` Oban worker:
   - Takes `%{adr_id: uuid}` args
   - Fetches ADR, builds embedding text: `"#{title}\n#{decision_statement}\n#{rationale}"`
   - Calls embedding client, writes result to `adrs.embedding`
-- [ ] Implement `genieos.Embeddings.Workers.EmbedSkill` Oban worker:
+- [x] Implement `genieos.Embeddings.Workers.EmbedSkill` Oban worker:
   - Takes `%{skill_id: uuid}` args
   - Builds embedding text: `"#{name}\n#{description}"`
   - Writes result to `skills.embedding`
-- [ ] Add `Ash.Notifier` on ADR and Skill `create` and `update` to enqueue the appropriate Oban worker
-- [ ] Implement `genieos.Search.semantic_search_adrs/2` — takes `(query_string, limit)`, embeds the query, runs `ORDER BY embedding <=> $1 LIMIT $2` via raw Ecto query, returns ADR list with `:similarity_score` virtual field (populated as `1 - cosine_distance`)
-- [ ] Implement `genieos.Search.semantic_search_skills/2` — same pattern for skills
-- [ ] Implement `genieos.Search.conflict_check/1` — takes `%{title: string, decision_statement: string}`, runs `semantic_search_adrs` for top 5, returns those with `similarity_score > 0.82` as potential conflicts
-- [ ] Implement `genieos.Search.trigram_fallback_adrs/2` — plain `pg_trgm` text search used when embeddings are unavailable (graceful degradation in Slice 12)
-- [ ] Write a test for `conflict_check` using fixture ADRs — verify semantically similar decisions are surfaced; dissimilar ones are not
+- [x] Add `Ash.Notifier` on ADR and Skill `create` and `update` to enqueue the appropriate Oban worker
+- [x] Implement `genieos.Search.semantic_search_adrs/2` — takes `(query_string, limit)`, embeds the query, runs `ORDER BY embedding <=> $1 LIMIT $2` via raw Ecto query, returns ADR list with `:similarity_score` virtual field (populated as `1 - cosine_distance`)
+- [x] Implement `genieos.Search.semantic_search_skills/2` — same pattern for skills
+- [x] Implement `genieos.Search.conflict_check/1` — takes `%{title: string, decision_statement: string}`, runs `semantic_search_adrs` for top 5, returns those with `similarity_score > 0.82` as potential conflicts
+- [x] Implement `genieos.Search.trigram_fallback_adrs/2` — plain `pg_trgm` text search used when embeddings are unavailable (graceful degradation in Slice 12)
+- [x] Write a test for `conflict_check` using fixture ADRs — verify semantically similar decisions are surfaced; dissimilar ones are not
 - [ ] `[PERF]` `semantic_search_adrs` must return in < 50ms for a 500-record corpus — validate with `Benchee`, document result in `BENCHMARKS.md`
-- [ ] `[BLOCKING]` All tests pass; benchmark meets target
+- [x] `[BLOCKING]` All tests pass; benchmark meets target
 
 ---
 

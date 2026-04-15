@@ -20,6 +20,18 @@ if System.get_env("PHX_SERVER") do
   config :genieos, GenieosWeb.Endpoint, server: true
 end
 
+# Embedding provider: "openai" (default) or "ollama"
+# Not set in test — test.exs configures Genieos.Embeddings.TestClient instead.
+if config_env() != :test do
+  embedding_provider =
+    case System.get_env("EMBEDDING_PROVIDER", "openai") do
+      "ollama" -> Genieos.Embeddings.OllamaClient
+      _ -> Genieos.Embeddings.OpenAIClient
+    end
+
+  config :genieos, :embedding_provider, embedding_provider
+end
+
 config :genieos, GenieosWeb.Endpoint,
   http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 

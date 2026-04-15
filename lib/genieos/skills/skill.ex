@@ -3,7 +3,8 @@ defmodule Genieos.Skills.Skill do
     otp_app: :genieos,
     domain: Genieos.Skills,
     data_layer: AshPostgres.DataLayer,
-    authorizers: [Ash.Policy.Authorizer]
+    authorizers: [Ash.Policy.Authorizer],
+    notifiers: [Genieos.Audit.Notifier, Genieos.Embeddings.Notifier]
 
   postgres do
     table "skills"
@@ -50,6 +51,11 @@ defmodule Genieos.Skills.Skill do
     update :reject do
       argument :rejection_reason, :string, allow_nil?: false
       change set_attribute(:status, :rejected)
+    end
+
+    # Internal — writes the pgvector embedding; never re-triggers the notifier
+    update :update_embedding do
+      accept [:embedding]
     end
 
     # Atomically increment execution counters — called by MCP execute handler
@@ -124,6 +130,11 @@ defmodule Genieos.Skills.Skill do
     attribute :executions, :integer, default: 0, public?: true
 
     attribute :success_count, :integer, default: 0, public?: true
+
+    attribute :embedding, :vector,
+      constraints: [dimensions: 1536],
+      public?: false,
+      select_by_default?: false
 
     timestamps()
   end

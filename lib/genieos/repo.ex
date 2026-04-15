@@ -5,7 +5,7 @@ defmodule Genieos.Repo do
   @impl true
   def installed_extensions do
     # Add extensions here, and the migration generator will install them.
-    ["ash-functions", "citext", "vector"]
+    ["ash-functions", "citext", "vector", "pg_trgm"]
   end
 
   # Don't open unnecessary transactions

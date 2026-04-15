@@ -1,0 +1,30 @@
+defmodule Genieos.Audit do
+  use Ash.Domain, otp_app: :genieos
+
+  resources do
+    resource Genieos.Audit.Entry do
+      define :create_entry, action: :create
+      define :list_entries, action: :read
+    end
+  end
+
+  @doc """
+  Creates an audit log entry. Must be called inside `Task.start/1` per rule 4.5 —
+  a failure here must never crash the calling process.
+  """
+  def log(attrs) do
+    create_entry(attrs, authorize?: false)
+  end
+
+  @doc """
+  Returns all audit entries for a given agent_id. Bypasses authorization so it
+  can be called from background tasks and test factories.
+  """
+  def list_for_agent!(agent_id, opts \\ []) do
+    require Ash.Query
+
+    Genieos.Audit.Entry
+    |> Ash.Query.filter(agent_id == ^agent_id)
+    |> Ash.read!(opts)
+  end
+end

@@ -3,7 +3,8 @@ defmodule Genieos.Decisions.ADR do
     otp_app: :genieos,
     domain: Genieos.Decisions,
     data_layer: AshPostgres.DataLayer,
-    authorizers: [Ash.Policy.Authorizer]
+    authorizers: [Ash.Policy.Authorizer],
+    notifiers: [Genieos.Audit.Notifier, Genieos.Embeddings.Notifier]
 
   postgres do
     table "adrs"
@@ -60,6 +61,11 @@ defmodule Genieos.Decisions.ADR do
       change Genieos.Decisions.Changes.AcceptSideEffects
     end
 
+    # Internal — writes the pgvector embedding; never re-triggers the notifier
+    update :update_embedding do
+      accept [:embedding]
+    end
+
     # Supersede — transitions accepted → superseded, records the replacing ADR
     update :supersede do
       argument :superseded_by, :uuid, allow_nil?: false
@@ -112,6 +118,11 @@ defmodule Genieos.Decisions.ADR do
     attribute :negative_consequences, :string, public?: true
     attribute :links, {:array, :string}, default: [], public?: true
     attribute :author, :string, allow_nil?: false, public?: true
+
+    attribute :embedding, :vector,
+      constraints: [dimensions: 1536],
+      public?: false,
+      select_by_default?: false
 
     timestamps()
   end

@@ -10,6 +10,7 @@ defmodule Genieos.Decisions do
       define :accept_adr, action: :accept
       define :supersede_adr, action: :supersede, args: [:superseded_by]
       define :destroy_adr, action: :destroy
+      define :update_adr_embedding, action: :update_embedding
     end
   end
 end

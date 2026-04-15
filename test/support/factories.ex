@@ -39,6 +39,29 @@ defmodule Genieos.Test.Factories do
     seed_accepted_adr!(title, locked: true)
   end
 
+  # ── Agent factories ───────────────────────────────────────────────────────
+
+  def valid_agent_attrs(overrides \\ %{}) do
+    Map.merge(
+      %{
+        external_id: "agent-#{:crypto.strong_rand_bytes(4) |> Base.encode16(case: :lower)}",
+        role: :junior_patcher
+      },
+      overrides
+    )
+  end
+
+  def seed_agent!(opts \\ []) do
+    attrs =
+      valid_agent_attrs(%{
+        role: Keyword.get(opts, :role, :junior_patcher),
+        external_id:
+          Keyword.get(opts, :external_id, "agent-#{System.unique_integer([:positive])}")
+      })
+
+    Genieos.Agents.create_agent!(attrs, authorize?: false)
+  end
+
   # ── Skill factories ────────────────────────────────────────────────────────
 
   def valid_skill_attrs(overrides \\ %{}) do
