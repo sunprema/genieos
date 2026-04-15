@@ -17,6 +17,19 @@ defmodule Genieos.Audit do
   end
 
   @doc """
+  Returns the N most recent audit entries, optionally offset for pagination.
+  """
+  def list_recent(limit \\ 10, offset \\ 0) do
+    require Ash.Query
+
+    Genieos.Audit.Entry
+    |> Ash.Query.sort(inserted_at: :desc)
+    |> Ash.Query.limit(limit)
+    |> Ash.Query.offset(offset)
+    |> Ash.read!(authorize?: false)
+  end
+
+  @doc """
   Returns all audit entries for a given agent_id. Bypasses authorization so it
   can be called from background tasks and test factories.
   """

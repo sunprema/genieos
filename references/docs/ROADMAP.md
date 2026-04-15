@@ -216,19 +216,19 @@
 > Goal: agents can connect to genieos over MCP, query ADRs, execute skills with full
 > runtime enforcement, and receive structured responses.
 
-- [ ] Implement `genieos.MCP.Router` — a Phoenix controller handling `POST /mcp`. Parses JSON-RPC 2.0 envelope (`jsonrpc`, `method`, `params`, `id`), dispatches to the appropriate handler module, returns JSON-RPC response
-- [ ] Implement `genieos.MCP.AuthPlug` — validates `Authorization: Bearer <token>` against the Agent registry. Sets `conn.assigns.current_agent`. Returns JSON-RPC error `-32001` (unauthorized) if absent or invalid. Calls `genieos.Agents.touch/1` on every successful auth
-- [ ] Add rate limiting in `AuthPlug`: 100 requests per minute per agent token using an ETS-based sliding window counter. Return JSON-RPC error `-32002` (rate limited) when exceeded
-- [ ] Implement `[AGENT-FACING]` MCP method `genieos/query_decisions`:
+- [x] Implement `genieos.MCP.Router` — a Phoenix controller handling `POST /mcp`. Parses JSON-RPC 2.0 envelope (`jsonrpc`, `method`, `params`, `id`), dispatches to the appropriate handler module, returns JSON-RPC response
+- [x] Implement `genieos.MCP.AuthPlug` — validates `Authorization: Bearer <token>` against the Agent registry. Sets `conn.assigns.current_agent`. Returns JSON-RPC error `-32001` (unauthorized) if absent or invalid. Calls `genieos.Agents.touch/1` on every successful auth
+- [x] Add rate limiting in `AuthPlug`: 100 requests per minute per agent token using an ETS-based sliding window counter. Return JSON-RPC error `-32002` (rate limited) when exceeded
+- [x] Implement `[AGENT-FACING]` MCP method `genieos/query_decisions`:
   - Params: `{ query: string, limit?: integer (default 5) }`
   - Calls `genieos.Search.semantic_search_adrs/2`
   - Logs audit entry: action `query`, outcome `followed`
   - Returns: `{ decisions: [ADR], latency_ms: integer }`
   - `[PERF]` End-to-end p95 latency < 100ms including query embedding
-- [ ] Implement `[AGENT-FACING]` MCP method `genieos/list_skills`:
+- [x] Implement `[AGENT-FACING]` MCP method `genieos/list_skills`:
   - Returns all `certified` skills with `input_schema` — the MCP tool catalogue
   - No audit log entry (read-only discovery)
-- [ ] Implement `[AGENT-FACING]` MCP method `genieos/execute_skill`:
+- [x] Implement `[AGENT-FACING]` MCP method `genieos/execute_skill`:
   - Params: `{ skill_id: string, arguments: map, agent_id: string, context: map }`
   - Step 1: verify skill exists and is `certified` — return error if not
   - Step 2: verify agent role is allowed to execute this skill (destructive check)
@@ -243,11 +243,11 @@
   - Step 11: log `success` with `governed_by` list of all ADR ids evaluated
   - Returns: `{ status: "success", result: any, latency_ms: integer, governed_by: [string] }`
   - `[PERF]` Graph traversal + precondition evaluation adds < 5ms over bare execution time
-- [ ] Implement `genieos.Skills.Executor` — dispatches on `execution_type`:
+- [x] Implement `genieos.Skills.Executor` — dispatches on `execution_type`:
   - `:elixir` — `Code.eval_string/2` in a sandboxed binding. Only reachable on `certified` skills; certification is the human security gate
   - `:shell` — `System.cmd/3` wrapped in `Task.yield/2` with `timeout_ms` enforcement
   - `:http` — builds and fires HTTP request via `req`, using `execution_body` as a JSON config `{ method, url, headers, body_template }`
-- [ ] Define `genieos.MCP.ApprovalRequest` Ash resource:
+- [x] Define `genieos.MCP.ApprovalRequest` Ash resource:
   - `id` (uuid)
   - `skill_id` (string)
   - `agent_id` (string)
@@ -258,19 +258,19 @@
   - `requested_at` (utc_datetime)
   - `resolved_at` (utc_datetime, nullable)
   - `resolved_by` (string, nullable)
-- [ ] Implement `[AGENT-FACING]` MCP method `genieos/get_approval_status`:
+- [x] Implement `[AGENT-FACING]` MCP method `genieos/get_approval_status`:
   - Params: `{ request_id: string }`
   - Returns: `{ status: string, resolved_at?: string, resolved_by?: string }`
-- [ ] Implement `[AGENT-FACING]` MCP method `genieos/resolve_approval`:
+- [x] Implement `[AGENT-FACING]` MCP method `genieos/resolve_approval`:
   - Params: `{ request_id: string, decision: "approved" | "rejected", resolved_by: string }`
   - Updates `ApprovalRequest` record, broadcasts via `Phoenix.PubSub` `"approvals:#{request_id}"` so a waiting LiveView or agent poll handler receives it
   - Role check: caller must be in the `approver_roles` list
-- [ ] Implement `genieos.MCP.Workers.ApprovalTimeout` Oban worker — scheduled 10 minutes after `ApprovalRequest` creation. If still `pending`, transitions to `timed_out` and broadcasts rejection
-- [ ] Implement `[AGENT-FACING]` MCP method `genieos/propose_adr`:
+- [x] Implement `genieos.MCP.Workers.ApprovalTimeout` Oban worker — scheduled 10 minutes after `ApprovalRequest` creation. If still `pending`, transitions to `timed_out` and broadcasts rejection
+- [x] Implement `[AGENT-FACING]` MCP method `genieos/propose_adr`:
   - Params: `{ title, decision_statement, rationale, module?, tags? }`
   - Runs `genieos.Search.conflict_check/1` — if any conflict found with a `locked` ADR: log `denied`, return `{ status: "rejected", conflicts: [{ adr_id, adr_title, similarity_score }] }`
   - Otherwise: creates ADR as `proposed`, broadcasts `"adrs:changed"`, logs `flagged`, returns `{ status: "proposed", adr_id: string }`
-- [ ] Write integration tests for every MCP method covering the happy path and all error branches (blocked, pending approval, rate limited, unauthorized)
+- [x] Write integration tests for every MCP method covering the happy path and all error branches (blocked, pending approval, rate limited, unauthorized)
 - [ ] `[BLOCKING]` All integration tests pass; `[PERF]` targets met
 
 ---

@@ -28,21 +28,24 @@ defmodule GenieosWeb.Router do
     plug :set_actor, :user
   end
 
+  pipeline :mcp do
+    plug :accepts, ["json"]
+    plug Genieos.MCP.AuthPlug
+  end
+
   scope "/", GenieosWeb do
     pipe_through :browser
 
     ash_authentication_live_session :authenticated_routes do
-      # in each liveview, add one of the following at the top of the module:
-      #
-      # If an authenticated user must be present:
-      # on_mount {GenieosWeb.LiveUserAuth, :live_user_required}
-      #
-      # If an authenticated user *may* be present:
-      # on_mount {GenieosWeb.LiveUserAuth, :live_user_optional}
-      #
-      # If an authenticated user must *not* be present:
-      # on_mount {GenieosWeb.LiveUserAuth, :live_no_user}
+      live "/", OverviewLive, :index
     end
+
+    # Placeholder routes for later slices — redirect to overview until implemented
+    get "/decisions", PageController, :redirect_home
+    get "/skills", PageController, :redirect_home
+    get "/agents", PageController, :redirect_home
+    get "/audit", PageController, :redirect_home
+    get "/settings", PageController, :redirect_home
   end
 
   scope "/gql" do
@@ -90,6 +93,12 @@ defmodule GenieosWeb.Router do
       auth_routes_prefix: "/auth",
       overrides: [GenieosWeb.AuthOverrides, Elixir.AshAuthentication.Phoenix.Overrides.DaisyUI]
     )
+  end
+
+  scope "/mcp", GenieosWeb do
+    pipe_through :mcp
+
+    post "/", MCPController, :handle
   end
 
   # Other scopes may use custom stacks.

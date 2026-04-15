@@ -7,6 +7,9 @@ defmodule Genieos.Application do
 
   @impl true
   def start(_type, _args) do
+    # ETS table for MCP rate limiting — persists for the lifetime of the VM
+    :ets.new(:mcp_rate_limit, [:named_table, :public, :set, read_concurrency: true])
+
     children = [
       GenieosWeb.Telemetry,
       Genieos.Repo,

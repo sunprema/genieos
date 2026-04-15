@@ -83,7 +83,8 @@ config :genieos,
     Genieos.Skills,
     Genieos.Agents,
     Genieos.Audit,
-    Genieos.Graph
+    Genieos.Graph,
+    Genieos.MCP
   ]
 
 # Configure the endpoint

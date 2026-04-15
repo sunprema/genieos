@@ -12,61 +12,83 @@ defmodule GenieosWeb.Layouts do
   embed_templates "layouts/*"
 
   @doc """
-  Renders your app layout.
+  Genieos app layout — sidebar shell wrapping all dashboard LiveViews.
 
-  This function is typically invoked from every template,
-  and it often contains your application menu, sidebar,
-  or similar.
-
-  ## Examples
-
-      <Layouts.app flash={@flash}>
-        <h1>Content</h1>
-      </Layouts.app>
-
+  The sidebar contains navigation and footer status. The inner_block is rendered
+  in the main content area (flex-col, overflow hidden). Each LiveView owns its
+  own topbar and scrollable body.
   """
   attr :flash, :map, required: true, doc: "the map of flash messages"
-
-  attr :current_scope, :map,
-    default: nil,
-    doc: "the current [scope](https://hexdocs.pm/phoenix/scopes.html)"
+  attr :current_scope, :map, default: nil
 
   slot :inner_block, required: true
 
   def app(assigns) do
     ~H"""
-    <header class="navbar px-4 sm:px-6 lg:px-8">
-      <div class="flex-1">
-        <a href="/" class="flex-1 flex w-fit items-center gap-2">
-          <img src={~p"/images/logo.svg"} width="36" />
-          <span class="text-sm font-semibold">v{Application.spec(:phoenix, :vsn)}</span>
-        </a>
-      </div>
-      <div class="flex-none">
-        <ul class="flex flex-column px-1 space-x-4 items-center">
-          <li>
-            <a href="https://phoenixframework.org/" class="btn btn-ghost">Website</a>
-          </li>
-          <li>
-            <a href="https://github.com/phoenixframework/phoenix" class="btn btn-ghost">GitHub</a>
-          </li>
-          <li>
-            <.theme_toggle />
-          </li>
-          <li>
-            <a href="https://hexdocs.pm/phoenix/overview.html" class="btn btn-primary">
-              Get Started <span aria-hidden="true">&rarr;</span>
-            </a>
-          </li>
-        </ul>
-      </div>
-    </header>
+    <div class="g-root">
+      <aside class="g-sidebar">
+        <div class="g-sidebar-logo">Gen<span>eos</span></div>
 
-    <main class="px-4 py-20 sm:px-6 lg:px-8">
-      <div class="mx-auto max-w-2xl space-y-4">
+        <div class="g-nav-section">Workspace</div>
+        <.link navigate={~p"/"} class={["g-nav-item", if(@current_scope && @current_scope[:page] == :overview, do: "active")]}>
+          <svg class="g-nav-icon" viewBox="0 0 16 16" fill="none">
+            <rect x="1" y="1" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/>
+            <rect x="9" y="1" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/>
+            <rect x="1" y="9" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/>
+            <rect x="9" y="9" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/>
+          </svg>
+          Overview
+        </.link>
+        <.link navigate={~p"/decisions"} class={["g-nav-item", if(@current_scope && @current_scope[:page] == :decisions, do: "active")]}>
+          <svg class="g-nav-icon" viewBox="0 0 16 16" fill="none">
+            <circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.2"/>
+            <path d="M8 5v4l2.5 1.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+          Decisions
+        </.link>
+        <.link navigate={~p"/skills"} class={["g-nav-item", if(@current_scope && @current_scope[:page] == :skills, do: "active")]}>
+          <svg class="g-nav-icon" viewBox="0 0 16 16" fill="none">
+            <path d="M8 1l2 4h4l-3 3 1 4-4-2-4 2 1-4-3-3h4z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+          </svg>
+          Skills
+        </.link>
+        <.link navigate={~p"/agents"} class={["g-nav-item", if(@current_scope && @current_scope[:page] == :agents, do: "active")]}>
+          <svg class="g-nav-icon" viewBox="0 0 16 16" fill="none">
+            <circle cx="8" cy="5" r="3" stroke="currentColor" stroke-width="1.2"/>
+            <path d="M2 14c0-3.314 2.686-5 6-5s6 1.686 6 5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+          Agents
+        </.link>
+        <.link navigate={~p"/audit"} class={["g-nav-item", if(@current_scope && @current_scope[:page] == :audit, do: "active")]}>
+          <svg class="g-nav-icon" viewBox="0 0 16 16" fill="none">
+            <rect x="2" y="2" width="12" height="12" rx="1.5" stroke="currentColor" stroke-width="1.2"/>
+            <path d="M5 6h6M5 9h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+          Audit log
+        </.link>
+
+        <div class="g-nav-section" style="margin-top:8px;">Settings</div>
+        <.link navigate={~p"/settings"} class={["g-nav-item", if(@current_scope && @current_scope[:page] == :settings, do: "active")]}>
+          <svg class="g-nav-icon" viewBox="0 0 16 16" fill="none">
+            <circle cx="8" cy="8" r="2.5" stroke="currentColor" stroke-width="1.2"/>
+            <path d="M8 1.5v1M8 13.5v1M1.5 8h1M13.5 8h1M3.4 3.4l.7.7M11.9 11.9l.7.7M11.9 3.4l-.7.7M4.1 11.9l-.7.7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+          Settings
+        </.link>
+
+        <div class="g-sidebar-footer">
+          <div style="display:flex; align-items:center; gap:6px; font-size:12px; color:var(--g-text-secondary);">
+            <div class="g-live-dot"></div>
+            {assigns[:active_agent_count] || 0} agents active
+          </div>
+          <div style="font-size:11px; color:var(--g-text-tertiary); margin-top:4px;">MCP nominal</div>
+        </div>
+      </aside>
+
+      <div class="g-main">
         {render_slot(@inner_block)}
       </div>
-    </main>
+    </div>
 
     <.flash_group flash={@flash} />
     """

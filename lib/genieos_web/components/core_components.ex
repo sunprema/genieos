@@ -495,4 +495,166 @@ defmodule GenieosWeb.CoreComponents do
   def translate_errors(errors, field) when is_list(errors) do
     for {^field, {msg, opts}} <- errors, do: translate_error({msg, opts})
   end
+
+  # ── Genieos custom components ───────────────────────────────────────────
+
+  @doc """
+  Renders a status/risk/certification badge.
+
+  ## Examples
+
+      <.g_badge status={:accepted} />
+      <.g_badge status={:destructive} />
+  """
+  attr :status, :atom, required: true
+
+  def g_badge(assigns) do
+    ~H"""
+    <span class={["g-badge", badge_class(@status)]}>{humanize_status(@status)}</span>
+    """
+  end
+
+  defp badge_class(:accepted), do: "g-badge-accepted"
+  defp badge_class(:proposed), do: "g-badge-proposed"
+  defp badge_class(:deprecated), do: "g-badge-deprecated"
+  defp badge_class(:superseded), do: "g-badge-superseded"
+  defp badge_class(:certified), do: "g-badge-certified"
+  defp badge_class(:review), do: "g-badge-review"
+  defp badge_class(:pending), do: "g-badge-pending"
+  defp badge_class(:rejected), do: "g-badge-deprecated"
+  defp badge_class(:safe), do: "g-badge-safe"
+  defp badge_class(:destructive), do: "g-badge-destructive"
+  defp badge_class(:blocked), do: "g-badge-blocked"
+  defp badge_class(_), do: "g-badge-pending"
+
+  defp humanize_status(:accepted), do: "accepted"
+  defp humanize_status(:proposed), do: "proposed"
+  defp humanize_status(:deprecated), do: "deprecated"
+  defp humanize_status(:superseded), do: "superseded"
+  defp humanize_status(:certified), do: "certified"
+  defp humanize_status(:review), do: "in review"
+  defp humanize_status(:pending), do: "pending"
+  defp humanize_status(:rejected), do: "rejected"
+  defp humanize_status(:safe), do: "safe"
+  defp humanize_status(:destructive), do: "destructive"
+  defp humanize_status(:blocked), do: "blocked"
+  defp humanize_status(other), do: to_string(other)
+
+  @doc """
+  Renders a 6px status dot.
+
+  ## Examples
+
+      <.g_status_dot status={:active} />
+  """
+  attr :status, :atom, required: true
+
+  def g_status_dot(assigns) do
+    ~H"""
+    <div class={["g-dot", dot_class(@status)]}></div>
+    """
+  end
+
+  defp dot_class(:active), do: "g-dot-active"
+  defp dot_class(:blocked), do: "g-dot-blocked"
+  defp dot_class(_), do: "g-dot-idle"
+
+  @doc """
+  Renders a 3px progress bar.
+
+  ## Attributes
+
+    * `value` - integer 0–100
+    * `warn` - boolean, turns the fill amber when true
+
+  ## Examples
+
+      <.g_progress_bar value={91} warn={true} />
+  """
+  attr :value, :integer, required: true
+  attr :warn, :boolean, default: false
+  attr :width, :integer, default: 80
+
+  def g_progress_bar(assigns) do
+    ~H"""
+    <div class="g-progress-track" style={"width:#{@width}px"}>
+      <div class={["g-progress-fill", @warn && "warn"]} style={"width:#{@value}%"}></div>
+    </div>
+    """
+  end
+
+  @doc """
+  Renders a row of filter pills.
+
+  ## Attributes
+
+    * `options` - list of `{label, value}` tuples
+    * `selected` - the currently selected value (matched against option values)
+    * `event` - the phx event name to push on click (default "filter")
+
+  ## Examples
+
+      <.g_filter_pills
+        options={[{"All", "all"}, {"Accepted", "accepted"}]}
+        selected={@active_filter}
+      />
+  """
+  attr :options, :list, required: true
+  attr :selected, :string, required: true
+  attr :event, :string, default: "filter"
+  attr :param, :string, default: "status"
+
+  def g_filter_pills(assigns) do
+    ~H"""
+    <div class="g-filter-row">
+      <button
+        :for={{label, value} <- @options}
+        class={["g-filter-pill", @selected == value && "active"]}
+        phx-click={@event}
+        phx-value-status={value}
+      >
+        {label}
+      </button>
+    </div>
+    """
+  end
+
+  @doc """
+  Renders the red conflict alert bar.
+  Dismissed via a `phx-click` event on the dismiss button.
+  """
+  attr :conflicts, :list, required: true
+  attr :dismiss_event, :string, default: "dismiss_conflict"
+
+  def g_conflict_bar(assigns) do
+    ~H"""
+    <div :if={@conflicts != []} class="g-conflict-bar">
+      <div class="g-conflict-icon">!</div>
+      <span>
+        <strong>Policy conflict:</strong>
+        {length(@conflicts)} proposed ADR(s) conflict with locked decisions — review before accepting.
+      </span>
+      <button class="g-conflict-dismiss" phx-click={@dismiss_event}>Dismiss</button>
+    </div>
+    """
+  end
+
+  @doc """
+  Renders the blue approval alert bar for pending approval requests.
+  """
+  attr :requests, :list, required: true
+
+  def g_approval_bar(assigns) do
+    ~H"""
+    <div :if={@requests != []} class="g-approval-bar">
+      <svg style="width:14px;height:14px;flex-shrink:0" viewBox="0 0 16 16" fill="none">
+        <circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.2"/>
+        <path d="M8 5v3.5h2.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+      </svg>
+      <span>
+        <strong>{length(@requests)} approval(s) pending</strong> — skill execution suspended awaiting review.
+      </span>
+    </div>
+    """
+  end
 end
