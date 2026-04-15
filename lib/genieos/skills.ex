@@ -1,0 +1,15 @@
+defmodule Genieos.Skills do
+  use Ash.Domain, otp_app: :genieos
+
+  resources do
+    resource Genieos.Skills.Skill do
+      define :create_skill, action: :create
+      define :update_skill, action: :update
+      define :list_skills, action: :read
+      define :get_skill, action: :read, get_by: [:id]
+      define :certify_skill, action: :certify
+      define :reject_skill, action: :reject, args: [:rejection_reason]
+      define :increment_execution, action: :increment_execution, args: [:success]
+    end
+  end
+end

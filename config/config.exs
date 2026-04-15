@@ -77,7 +77,7 @@ config :genieos, Genieos.Repo, types: Genieos.PostgrexTypes
 config :genieos,
   ecto_repos: [Genieos.Repo],
   generators: [timestamp_type: :utc_datetime],
-  ash_domains: [Genieos.Accounts, Genieos.Decisions]
+  ash_domains: [Genieos.Accounts, Genieos.Decisions, Genieos.Skills]
 
 # Configure the endpoint
 config :genieos, GenieosWeb.Endpoint,

@@ -68,7 +68,7 @@
 > Goal: Skills can be created, versioned, certified, and queried.
 > No execution yet. No embeddings yet.
 
-- [ ] Define `genieos.Skills.Skill` Ash resource with attributes:
+- [x] Define `genieos.Skills.Skill` Ash resource with attributes:
   - `id` (uuid)
   - `name` (string, required — validate snake_case format with a regex constraint)
   - `description` (string, required)
@@ -82,16 +82,16 @@
   - `executions` (integer, default 0)
   - `success_count` (integer, default 0)
   - `inserted_at`, `updated_at`
-- [ ] Add calculated attribute `success_rate` — `success_count / max(executions, 1) * 100`
-- [ ] Define `genieos.Skills` domain
-- [ ] Implement actions: `create`, `read`, `update`, `list`, `get_by_id`
-- [ ] Implement custom action `certify` — transitions to `certified`, role-gated to `senior-architect` / `devops`
-- [ ] Implement custom action `reject` — requires `rejection_reason` string argument, transitions to `rejected`
-- [ ] Implement custom action `increment_execution` — atomically increments `executions` and optionally `success_count`; called by the execution layer in Slice 6
-- [ ] Add Ash Policy: `destructive` skills cannot be executed by `junior-patcher` role (enforced in Slice 6 execution layer, policy defined here)
-- [ ] Add Ash Policy: only `senior-architect` and `devops` can call `certify`
-- [ ] Write migrations; write unit tests for all actions and policies
-- [ ] `[BLOCKING]` All tests pass
+- [x] Add calculated attribute `success_rate` — `success_count / max(executions, 1) * 100`
+- [x] Define `genieos.Skills` domain
+- [x] Implement actions: `create`, `read`, `update`, `list`, `get_by_id`
+- [x] Implement custom action `certify` — transitions to `certified`, role-gated to `senior-architect` / `devops`
+- [x] Implement custom action `reject` — requires `rejection_reason` string argument, transitions to `rejected`
+- [x] Implement custom action `increment_execution` — atomically increments `executions` and optionally `success_count`; called by the execution layer in Slice 6
+- [x] Add Ash Policy: `destructive` skills cannot be executed by `junior-patcher` role (enforced in Slice 6 execution layer, policy defined here)
+- [x] Add Ash Policy: only `senior-architect` and `devops` can call `certify`
+- [x] Write migrations; write unit tests for all actions and policies
+- [x] `[BLOCKING]` All tests pass
 
 ---
 

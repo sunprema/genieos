@@ -38,4 +38,37 @@ defmodule Genieos.Test.Factories do
   def seed_locked_adr!(title) do
     seed_accepted_adr!(title, locked: true)
   end
+
+  # ── Skill factories ────────────────────────────────────────────────────────
+
+  def valid_skill_attrs(overrides \\ %{}) do
+    Map.merge(
+      %{
+        name: "run_migrations",
+        description: "Runs pending database migrations.",
+        version: "1.0.0",
+        risk: :safe,
+        execution_type: :elixir,
+        input_schema: %{"type" => "object", "properties" => %{}},
+        execution_body: ":ok"
+      },
+      overrides
+    )
+  end
+
+  def seed_pending_skill!(name, opts \\ []) do
+    attrs =
+      valid_skill_attrs(%{
+        name: name,
+        risk: Keyword.get(opts, :risk, :safe)
+      })
+
+    Genieos.Skills.create_skill!(attrs, authorize?: false)
+  end
+
+  def seed_certified_skill!(name, opts \\ []) do
+    skill = seed_pending_skill!(name, opts)
+    {:ok, certified} = Genieos.Skills.certify_skill(skill, actor: @senior)
+    Genieos.Skills.get_skill!(certified.id, authorize?: false)
+  end
 end
