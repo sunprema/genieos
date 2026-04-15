@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>genieos — Dashboard (Light)</title>
+<style>
+  :root {
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    --color-background-primary: #ffffff;
+    --color-background-secondary: #f5f5f4;
+    --color-background-tertiary: #f0efed;
+    --color-text-primary: #1a1a18;
+    --color-text-secondary: #57534e;
+    --color-text-tertiary: #a8a29e;
+    --color-border-tertiary: rgba(15,14,12,0.12);
+    --color-border-secondary: rgba(15,14,12,0.22);
+    --border-radius-md: 8px;
+    --border-radius-lg: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--color-text-primary);
+    background: var(--color-background-tertiary);
+  }
+
+  .root { display: flex; height: 100vh; overflow: hidden; }
+
+  .sidebar {
+    width: 192px; flex-shrink: 0;
+    background: var(--color-background-primary);
+    border-right: 0.5px solid var(--color-border-tertiary);
+    display: flex; flex-direction: column;
+  }
+  .sidebar-logo {
+    padding: 18px 16px 16px;
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+    font-size: 15px; font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  .sidebar-logo span { color: var(--color-text-secondary); font-weight: 400; }
+  .nav-section-label {
+    font-size: 11px; color: var(--color-text-tertiary);
+    padding: 14px 16px 6px; text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 16px; font-size: 13px;
+    color: var(--color-text-secondary);
+    cursor: default;
+  }
+  .nav-item:hover { background: var(--color-background-secondary); }
+  .nav-item.active {
+    color: var(--color-text-primary);
+    background: var(--color-background-secondary);
+    font-weight: 500;
+    position: relative;
+  }
+  .nav-item.active::before {
+    content: ''; position: absolute; left: 0; top: 4px; bottom: 4px;
+    width: 2px; background: var(--color-text-primary);
+    border-radius: 0 2px 2px 0;
+  }
+  .nav-icon { width: 14px; height: 14px; opacity: .55; flex-shrink: 0; }
+  .nav-item.active .nav-icon { opacity: 1; }
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 14px 16px;
+    border-top: 0.5px solid var(--color-border-tertiary);
+  }
+  .agent-status-row {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--color-text-secondary);
+  }
+  .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #3B6D11; flex-shrink: 0; }
+
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  .topbar {
+    background: var(--color-background-primary);
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+    padding: 0 20px; height: 48px; min-height: 48px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar-title { font-size: 14px; font-weight: 500; }
+  .topbar-right { display: flex; align-items: center; gap: 8px; }
+  .btn-sm {
+    font-size: 12px; padding: 5px 12px;
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-md);
+    background: transparent; cursor: default;
+    color: var(--color-text-primary);
+  }
+  .btn-sm.primary {
+    background: var(--color-text-primary);
+    color: var(--color-background-primary);
+    border-color: var(--color-text-primary);
+  }
+
+  .conflict-bar {
+    background: #FCEBEB;
+    border-bottom: 0.5px solid #F7C1C1;
+    padding: 8px 20px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 12px; color: #501313;
+  }
+  .conflict-icon {
+    width: 14px; height: 14px; flex-shrink: 0;
+    border-radius: 50%; background: #E24B4A;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 9px; font-weight: 500;
+  }
+  .conflict-dismiss {
+    margin-left: auto; font-size: 11px;
+    color: #A32D2D; cursor: default;
+    border: 0.5px solid #F09595; border-radius: var(--border-radius-md);
+    padding: 3px 8px; background: transparent;
+  }
+
+  .body { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .stat-card {
+    background: var(--color-background-secondary);
+    border-radius: var(--border-radius-md);
+    padding: 14px 16px;
+  }
+  .stat-label { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 6px; }
+  .stat-value { font-size: 22px; font-weight: 500; line-height: 1; margin-bottom: 4px; }
+  .stat-sub { font-size: 11px; color: var(--color-text-tertiary); }
+
+  .two-col { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; }
+
+  .panel {
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 12px 16px;
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .panel-title { font-size: 13px; font-weight: 500; }
+  .panel-count { font-size: 11px; color: var(--color-text-tertiary); }
+
+  .filter-row {
+    padding: 10px 16px;
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+    display: flex; gap: 6px;
+  }
+  .filter-pill {
+    font-size: 11px; padding: 3px 9px;
+    border-radius: 99px;
+    border: 0.5px solid var(--color-border-secondary);
+    color: var(--color-text-secondary);
+    cursor: default; background: transparent;
+  }
+  .filter-pill.active {
+    background: var(--color-text-primary);
+    color: var(--color-background-primary);
+    border-color: var(--color-text-primary);
+  }
+
+  .adr-list { display: flex; flex-direction: column; }
+  .adr-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 16px;
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+    font-size: 12px;
+  }
+  .adr-row:last-child { border-bottom: none; }
+  .adr-id { font-size: 11px; color: var(--color-text-tertiary); min-width: 54px; font-family: var(--font-mono); }
+  .adr-title { flex: 1; color: var(--color-text-primary); }
+  .adr-age { font-size: 11px; color: var(--color-text-tertiary); }
+  .lock-icon { font-size: 10px; opacity: .45; }
+  .badge { font-size: 10px; padding: 2px 7px; border-radius: 99px; font-weight: 400; }
+  .badge-accepted { background: #EAF3DE; color: #3B6D11; }
+  .badge-proposed { background: #FAEEDA; color: #854F0B; }
+  .badge-deprecated { background: var(--color-background-secondary); color: var(--color-text-tertiary); }
+  .badge-safe { background: #EAF3DE; color: #3B6D11; }
+  .badge-destructive { background: #FCEBEB; color: #A32D2D; }
+  .badge-certified { background: #EAF3DE; color: #3B6D11; }
+  .badge-review { background: #FAEEDA; color: #854F0B; }
+  .badge-pending { background: var(--color-background-secondary); color: var(--color-text-tertiary); }
+
+  .agent-list { display: flex; flex-direction: column; }
+  .agent-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 16px;
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+    font-size: 12px;
+  }
+  .agent-row:last-child { border-bottom: none; }
+  .status-dot-sm { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .dot-active { background: #639922; }
+  .dot-idle { background: var(--color-border-secondary); }
+  .dot-blocked { background: #E24B4A; }
+  .agent-id { font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary); min-width: 68px; }
+  .agent-role { color: var(--color-text-secondary); flex: 1; }
+  .compliance-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; min-width: 80px; }
+  .progress-track { height: 3px; background: var(--color-border-tertiary); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 2px; background: #639922; }
+  .progress-fill.warn { background: #BA7517; }
+  .compliance-label { font-size: 10px; color: var(--color-text-tertiary); }
+  .agent-last { font-size: 11px; color: var(--color-text-tertiary); min-width: 48px; text-align: right; }
+
+  .skill-list { display: flex; flex-direction: column; }
+  .skill-row { padding: 10px 16px; border-bottom: 0.5px solid var(--color-border-tertiary); font-size: 12px; }
+  .skill-row:last-child { border-bottom: none; }
+  .skill-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .skill-name { font-family: var(--font-mono); font-size: 12px; flex: 1; }
+  .skill-meta { display: flex; align-items: center; gap: 8px; }
+  .skill-stat { font-size: 11px; color: var(--color-text-tertiary); margin-left: auto; }
+
+  .audit-table { width: 100%; border-collapse: collapse; }
+  .audit-table th {
+    font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--color-text-tertiary); padding: 8px 16px; text-align: left;
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+    background: var(--color-background-secondary);
+  }
+  .audit-table td { padding: 8px 16px; font-size: 12px; border-bottom: 0.5px solid var(--color-border-tertiary); color: var(--color-text-secondary); }
+  .audit-table tr:last-child td { border-bottom: none; }
+  .audit-table tr:hover td { background: var(--color-background-secondary); }
+  td.mono { font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary); }
+  td.agent-cell { color: var(--color-text-primary); font-family: var(--font-mono); font-size: 11px; }
+  .outcome-followed { color: #3B6D11; }
+  .outcome-flagged { color: #854F0B; }
+  .outcome-denied { color: #A32D2D; }
+  .outcome-success { color: #3B6D11; }
+</style>
+</head>
+<body>
+<div class="root">
+  <aside class="sidebar">
+    <div class="sidebar-logo">Gen<span>eos</span></div>
+    <div class="nav-section-label">Workspace</div>
+    <div class="nav-item active">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="9" y="1" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="1" y="9" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="9" y="9" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/></svg>
+      Overview
+    </div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.2"/><path d="M8 5v4l2.5 1.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      Decisions
+    </div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M8 1l2 4h4l-3 3 1 4-4-2-4 2 1-4-3-3h4z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+      Skills
+    </div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5" r="3" stroke="currentColor" stroke-width="1.2"/><path d="M2 14c0-3.314 2.686-5 6-5s6 1.686 6 5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      Agents
+    </div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M5 6h6M5 9h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      Audit log
+    </div>
+    <div class="nav-section-label" style="margin-top:8px;">Settings</div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="2.5" stroke="currentColor" stroke-width="1.2"/><path d="M8 1.5v1M8 13.5v1M1.5 8h1M13.5 8h1M3.4 3.4l.7.7M11.9 11.9l.7.7M11.9 3.4l-.7.7M4.1 11.9l-.7.7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      Settings
+    </div>
+    <div class="sidebar-footer">
+      <div class="agent-status-row"><div class="live-dot"></div>4 agents active</div>
+      <div style="font-size:11px; color:var(--color-text-tertiary); margin-top:4px;">v0.9.1 · MCP nominal</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <span class="topbar-title">Overview</span>
+      <div class="topbar-right">
+        <button class="btn-sm">+ New ADR</button>
+        <button class="btn-sm primary">+ New skill</button>
+      </div>
+    </div>
+
+    <div class="conflict-bar">
+      <div class="conflict-icon">!</div>
+      <span><strong>Policy conflict:</strong> ADR-006 ("Switch to Ecto raw queries") conflicts with locked ADR-001 — auto-rejected, escalated to review.</span>
+      <button class="conflict-dismiss">Dismiss</button>
+    </div>
+
+    <div class="body">
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-label">Active agents</div><div class="stat-value">4</div><div class="stat-sub">1 blocked · RBAC enforced</div></div>
+        <div class="stat-card"><div class="stat-label">Accepted ADRs</div><div class="stat-value">4</div><div class="stat-sub">2 locked · 1 proposed</div></div>
+        <div class="stat-card"><div class="stat-label">Certified skills</div><div class="stat-value">5</div><div class="stat-sub">1 in review · 1 pending</div></div>
+        <div class="stat-card"><div class="stat-label">Compliance rate</div><div class="stat-value">91.2%</div><div class="stat-sub">+3.4% vs yesterday</div></div>
+      </div>
+
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Decision registry</span>
+            <span class="panel-count">7 records</span>
+          </div>
+          <div class="filter-row">
+            <button class="filter-pill active">All</button>
+            <button class="filter-pill">Accepted</button>
+            <button class="filter-pill">Proposed</button>
+            <button class="filter-pill">Deprecated</button>
+          </div>
+          <div class="adr-list">
+            <div class="adr-row"><span class="adr-id">ADR-001</span><span class="adr-title">Use Ash for all data access</span><span class="lock-icon">🔒</span><span class="adr-age">42d</span><span class="badge badge-accepted">accepted</span></div>
+            <div class="adr-row"><span class="adr-id">ADR-002</span><span class="adr-title">PostgreSQL + pgvector for semantic search</span><span class="lock-icon">🔒</span><span class="adr-age">38d</span><span class="badge badge-accepted">accepted</span></div>
+            <div class="adr-row"><span class="adr-id">ADR-003</span><span class="adr-title">Oban for background jobs</span><span class="adr-age">30d</span><span class="badge badge-accepted">accepted</span></div>
+            <div class="adr-row"><span class="adr-id">ADR-004</span><span class="adr-title">AshJsonApi for REST surface</span><span class="adr-age">25d</span><span class="badge badge-accepted">accepted</span></div>
+            <div class="adr-row"><span class="adr-id">ADR-005</span><span class="adr-title">AshGraphQL for dashboard layer</span><span class="adr-age">3d</span><span class="badge badge-proposed">proposed</span></div>
+            <div class="adr-row"><span class="adr-id">ADR-006</span><span class="adr-title">Switch to Ecto raw queries in hot path</span><span class="adr-age">1d</span><span class="badge badge-proposed">proposed</span></div>
+            <div class="adr-row"><span class="adr-id">ADR-007</span><span class="adr-title">Remove Oban, use GenServer queues</span><span class="adr-age">60d</span><span class="badge badge-deprecated">deprecated</span></div>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title">Agent roster</span>
+              <span class="panel-count">5 agents</span>
+            </div>
+            <div class="agent-list">
+              <div class="agent-row"><div class="status-dot-sm dot-active"></div><span class="agent-id">agent-7f3a</span><span class="agent-role">senior-architect</span><div class="compliance-wrap"><div class="progress-track" style="width:80px"><div class="progress-fill" style="width:98%"></div></div><span class="compliance-label">98%</span></div><span class="agent-last">2s ago</span></div>
+              <div class="agent-row"><div class="status-dot-sm dot-active"></div><span class="agent-id">agent-2c9b</span><span class="agent-role">junior-patcher</span><div class="compliance-wrap"><div class="progress-track" style="width:80px"><div class="progress-fill warn" style="width:91%"></div></div><span class="compliance-label">91%</span></div><span class="agent-last">14s ago</span></div>
+              <div class="agent-row"><div class="status-dot-sm dot-idle"></div><span class="agent-id">agent-a1e5</span><span class="agent-role">junior-patcher</span><div class="compliance-wrap"><div class="progress-track" style="width:80px"><div class="progress-fill" style="width:100%"></div></div><span class="compliance-label">100%</span></div><span class="agent-last">4m ago</span></div>
+              <div class="agent-row"><div class="status-dot-sm dot-active"></div><span class="agent-id">agent-9d2f</span><span class="agent-role">code-reviewer</span><div class="compliance-wrap"><div class="progress-track" style="width:80px"><div class="progress-fill" style="width:95%"></div></div><span class="compliance-label">95%</span></div><span class="agent-last">1s ago</span></div>
+              <div class="agent-row"><div class="status-dot-sm dot-blocked"></div><span class="agent-id">agent-bb4c</span><span class="agent-role">senior-architect</span><div class="compliance-wrap"><div class="progress-track" style="width:80px"><div class="progress-fill warn" style="width:72%"></div></div><span class="compliance-label">72%</span></div><span class="agent-last">22m ago</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title">Skill library</span><span class="panel-count">7 skills</span></div>
+        <div style="display:grid; grid-template-columns: repeat(3, minmax(0,1fr));">
+          <div class="skill-row" style="border-right: 0.5px solid var(--color-border-tertiary);"><div class="skill-top"><span class="skill-name">run_migrations</span><span class="badge badge-safe">safe</span><span class="badge badge-certified">certified</span></div><div class="skill-meta"><div class="progress-track" style="width:80px"><div class="progress-fill" style="width:99.2%"></div></div><span class="skill-stat">1,204 exec · 99.2%</span></div></div>
+          <div class="skill-row" style="border-right: 0.5px solid var(--color-border-tertiary);"><div class="skill-top"><span class="skill-name">generate_embedding</span><span class="badge badge-safe">safe</span><span class="badge badge-certified">certified</span></div><div class="skill-meta"><div class="progress-track" style="width:80px"><div class="progress-fill" style="width:99.8%"></div></div><span class="skill-stat">8,840 exec · 99.8%</span></div></div>
+          <div class="skill-row"><div class="skill-top"><span class="skill-name">deploy_production</span><span class="badge badge-destructive">destructive</span><span class="badge badge-certified">certified</span></div><div class="skill-meta"><div class="progress-track" style="width:80px"><div class="progress-fill warn" style="width:97.7%"></div></div><span class="skill-stat">44 exec · 97.7%</span></div></div>
+          <div class="skill-row" style="border-right: 0.5px solid var(--color-border-tertiary); border-top: 0.5px solid var(--color-border-tertiary);"><div class="skill-top"><span class="skill-name">drop_table</span><span class="badge badge-destructive">destructive</span><span class="badge badge-review">in review</span></div><div class="skill-meta"><span class="skill-stat" style="margin-left:0">Awaiting certification</span></div></div>
+          <div class="skill-row" style="border-right: 0.5px solid var(--color-border-tertiary); border-top: 0.5px solid var(--color-border-tertiary);"><div class="skill-top"><span class="skill-name">semantic_search</span><span class="badge badge-safe">safe</span><span class="badge badge-certified">certified</span></div><div class="skill-meta"><div class="progress-track" style="width:80px"><div class="progress-fill" style="width:100%"></div></div><span class="skill-stat">32,910 exec · 100%</span></div></div>
+          <div class="skill-row" style="border-top: 0.5px solid var(--color-border-tertiary);"><div class="skill-top"><span class="skill-name">propose_adr</span><span class="badge badge-safe">safe</span><span class="badge badge-pending">pending</span></div><div class="skill-meta"><span class="skill-stat" style="margin-left:0">Not yet deployed</span></div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title">Audit log</span></div>
+        <table class="audit-table">
+          <thead>
+            <tr><th>Time</th><th>Agent</th><th>Action</th><th>Target</th><th>Outcome</th><th>Latency</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="mono">14:32:01</td><td class="agent-cell">agent-9d2f</td><td>Query</td><td class="mono">ADR-001</td><td class="outcome-followed">Followed</td><td class="mono">12ms</td></tr>
+            <tr><td class="mono">14:32:00</td><td class="agent-cell">agent-7f3a</td><td>Propose</td><td class="mono">ADR-006</td><td class="outcome-flagged">Flagged</td><td class="mono">—</td></tr>
+            <tr><td class="mono">14:31:58</td><td class="agent-cell">agent-2c9b</td><td>Execute</td><td class="mono">SKL-005</td><td class="outcome-success">Success</td><td class="mono">88ms</td></tr>
+            <tr><td class="mono">14:31:55</td><td class="agent-cell">agent-9d2f</td><td>Query</td><td class="mono">ADR-003</td><td class="outcome-followed">Followed</td><td class="mono">9ms</td></tr>
+            <tr><td class="mono">14:31:50</td><td class="agent-cell">agent-bb4c</td><td>Execute</td><td class="mono">SKL-003</td><td class="outcome-denied">Denied</td><td class="mono">—</td></tr>
+            <tr><td class="mono">14:31:44</td><td class="agent-cell">agent-2c9b</td><td>Query</td><td class="mono">ADR-002</td><td class="outcome-followed">Followed</td><td class="mono">15ms</td></tr>
+            <tr><td class="mono">14:31:40</td><td class="agent-cell">agent-7f3a</td><td>Execute</td><td class="mono">SKL-001</td><td class="outcome-success">Success</td><td class="mono">204ms</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

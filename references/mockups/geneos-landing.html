@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>genieos — The Control Plane for AI-Driven Engineering</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+
+<style>
+/* ─── RESET & ROOT ─────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+:root {
+  --cream:    #f5f0e8;
+  --paper:    #faf7f2;
+  --white:    #ffffff;
+  --ink:      #0f0e0c;
+  --ink-mid:  #2a2820;
+  --ink-soft: #6b6659;
+  --ink-faint:#b8b2a7;
+  --copper:   #b5622a;
+  --copper-lt:#d4845a;
+  --copper-bg:#fdf0e8;
+  --rust:     #8b3a1a;
+  --teal:     #1a5c54;
+  --teal-lt:  #2d8a7e;
+  --rule:     rgba(15,14,12,0.12);
+  --rule-lt:  rgba(15,14,12,0.06);
+
+  --f-display: 'Playfair Display', Georgia, serif;
+  --f-serif:   'Instrument Serif', Georgia, serif;
+  --f-mono:    'DM Mono', 'Courier New', monospace;
+
+  --max: 1200px;
+  --gutter: clamp(24px, 5vw, 80px);
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--f-mono);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-x: hidden;
+  cursor: crosshair;
+}
+
+/* ─── NOISE TEXTURE overlay ─────────────────────────────────────────────── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ─── SCROLLBAR ─────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-thumb { background: var(--copper); }
+
+/* ─── ANIMATIONS ────────────────────────────────────────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes drawLine {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+@keyframes drawLineY {
+  from { transform: scaleY(0); }
+  to   { transform: scaleY(1); }
+}
+@keyframes tickerScroll {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+@keyframes float {
+  0%,100% { transform: translateY(0px); }
+  50%      { transform: translateY(-6px); }
+}
+@keyframes pulse-dot {
+  0%,100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: .5; transform: scale(0.7); }
+}
+@keyframes shimmerText {
+  0%   { background-position: 200% center; }
+  100% { background-position: -200% center; }
+}
+@keyframes rotateSlow {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* ─── NAV ───────────────────────────────────────────────────────────────── */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  background: rgba(250,247,242,0.88);
+  backdrop-filter: blur(12px) saturate(180%);
+  border-bottom: 1px solid var(--rule);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--gutter);
+  height: 56px;
+}
+
+.nav-logo {
+  font-family: var(--f-display);
+  font-weight: 900;
+  font-size: 20px;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  text-decoration: none;
+  display: flex;
+  align-items: baseline;
+  gap: 1px;
+}
+.nav-logo span { color: var(--copper); }
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  list-style: none;
+}
+.nav-links a {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  text-decoration: none;
+  transition: color .2s;
+}
+.nav-links a:hover { color: var(--copper); }
+
+.nav-cta {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  background: var(--ink);
+  color: var(--cream) !important;
+  padding: 8px 20px;
+  border-radius: 2px;
+  transition: background .2s !important;
+}
+.nav-cta:hover { background: var(--copper) !important; color: white !important; }
+
+/* ─── TICKER ────────────────────────────────────────────────────────────── */
+.ticker-wrap {
+  position: fixed;
+  top: 56px; left: 0; right: 0;
+  z-index: 99;
+  background: var(--ink);
+  color: var(--copper-lt);
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  height: 26px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+.ticker-inner {
+  display: flex;
+  gap: 0;
+  animation: tickerScroll 30s linear infinite;
+  white-space: nowrap;
+}
+.ticker-item {
+  padding: 0 40px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ticker-item::before {
+  content: '◆';
+  font-size: 6px;
+  color: var(--copper);
+}
+
+/* ─── HERO ──────────────────────────────────────────────────────────────── */
+.hero {
+  min-height: 100vh;
+  padding: calc(56px + 26px + 80px) var(--gutter) 80px;
+  display: grid;
+  grid-template-columns: 1fr 420px;
+  gap: 60px;
+  align-items: start;
+  max-width: var(--max);
+  margin: 0 auto;
+  position: relative;
+}
+
+/* Large rotated watermark */
+.hero-watermark {
+  position: absolute;
+  right: -60px;
+  top: 50%;
+  transform: translateY(-50%) rotate(90deg);
+  font-family: var(--f-display);
+  font-size: 180px;
+  font-weight: 900;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(181,98,42,0.08);
+  pointer-events: none;
+  white-space: nowrap;
+  letter-spacing: -0.04em;
+  user-select: none;
+}
+
+.hero-eyebrow {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--copper);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 24px;
+  animation: fadeUp .6s ease both;
+}
+.hero-eyebrow::before {
+  content: '';
+  display: block;
+  width: 32px;
+  height: 1px;
+  background: var(--copper);
+}
+
+.hero-headline {
+  font-family: var(--f-display);
+  font-size: clamp(44px, 6vw, 80px);
+  font-weight: 900;
+  line-height: 1.0;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  margin-bottom: 12px;
+  animation: fadeUp .6s .1s ease both;
+}
+.hero-headline em {
+  font-style: italic;
+  color: var(--copper);
+}
+
+.hero-sub {
+  font-family: var(--f-serif);
+  font-size: clamp(18px, 2vw, 22px);
+  font-style: italic;
+  color: var(--ink-soft);
+  line-height: 1.55;
+  margin-bottom: 40px;
+  max-width: 560px;
+  animation: fadeUp .6s .2s ease both;
+}
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  animation: fadeUp .6s .3s ease both;
+  flex-wrap: wrap;
+}
+
+.btn-primary {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: var(--copper);
+  color: white;
+  border: none;
+  padding: 14px 32px;
+  border-radius: 2px;
+  cursor: crosshair;
+  text-decoration: none;
+  display: inline-block;
+  transition: background .2s, transform .15s;
+  position: relative;
+  overflow: hidden;
+}
+.btn-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.15), transparent);
+  transform: translateX(-100%);
+  transition: transform .4s;
+}
+.btn-primary:hover { background: var(--rust); transform: translateY(-1px); }
+.btn-primary:hover::after { transform: translateX(100%); }
+
+.btn-ghost {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: color .2s;
+}
+.btn-ghost:hover { color: var(--copper); }
+.btn-ghost::after { content: '→'; transition: transform .2s; }
+.btn-ghost:hover::after { transform: translateX(4px); }
+
+/* ─── HERO CARD ─────────────────────────────────────────────────────────── */
+.hero-card {
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  overflow: hidden;
+  animation: fadeUp .6s .25s ease both;
+  box-shadow: 0 4px 40px rgba(15,14,12,0.06), 0 1px 3px rgba(15,14,12,0.04);
+  position: sticky;
+  top: calc(56px + 26px + 24px);
+}
+
+.card-header {
+  background: var(--ink);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-dot { width: 8px; height: 8px; border-radius: 50%; }
+.card-title {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.4);
+  margin-left: 4px;
+}
+
+.card-body { padding: 20px; }
+
+.card-query {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  color: var(--ink-soft);
+  background: var(--cream);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  position: relative;
+}
+.card-query::before {
+  content: '> AGENT QUERY';
+  display: block;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: var(--copper);
+  margin-bottom: 6px;
+}
+
+.card-result { display: flex; flex-direction: column; gap: 10px; }
+
+.card-adr {
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--copper);
+  padding: 10px 12px;
+  border-radius: 0 2px 2px 0;
+}
+.adr-id {
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: var(--copper);
+  text-transform: uppercase;
+  margin-bottom: 3px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.adr-lock { font-size: 8px; }
+.adr-title { font-size: 12px; color: var(--ink); line-height: 1.4; }
+.adr-meta {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+.tag {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 1px;
+  background: var(--cream);
+  color: var(--ink-soft);
+  border: 1px solid var(--rule);
+}
+.tag.accepted { border-color: var(--teal); color: var(--teal); background: rgba(26,92,84,0.04); }
+.tag.locked   { border-color: var(--copper); color: var(--copper); background: var(--copper-bg); }
+
+.card-latency {
+  text-align: right;
+  font-size: 10px;
+  color: var(--ink-faint);
+  padding-top: 8px;
+  border-top: 1px solid var(--rule-lt);
+}
+.latency-val { color: var(--teal); font-weight: 500; }
+
+/* ─── SECTION WRAPPER ───────────────────────────────────────────────────── */
+section {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 100px var(--gutter);
+}
+
+.section-rule {
+  width: 100%;
+  height: 1px;
+  background: var(--rule);
+  transform-origin: left;
+}
+
+/* ─── SECTION LABEL ─────────────────────────────────────────────────────── */
+.section-label {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--copper);
+  margin-bottom: 48px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.section-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+}
+.section-num {
+  font-size: 9px;
+  color: var(--ink-faint);
+  margin-right: 4px;
+}
+
+/* ─── PROBLEMS ──────────────────────────────────────────────────────────── */
+.problems-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+}
+
+.problem-card {
+  background: var(--paper);
+  padding: 40px 32px;
+  position: relative;
+  transition: background .2s;
+}
+.problem-card:hover { background: var(--white); }
+
+.problem-number {
+  font-family: var(--f-display);
+  font-size: 72px;
+  font-weight: 900;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--rule);
+  line-height: 1;
+  margin-bottom: 20px;
+  transition: -webkit-text-stroke-color .2s;
+}
+.problem-card:hover .problem-number {
+  -webkit-text-stroke-color: var(--copper);
+}
+
+.problem-title {
+  font-family: var(--f-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 12px;
+  line-height: 1.2;
+}
+
+.problem-desc {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  color: var(--ink-soft);
+  line-height: 1.7;
+}
+
+/* ─── SOLUTION ──────────────────────────────────────────────────────────── */
+.solution-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  align-items: start;
+}
+
+.solution-headline {
+  font-family: var(--f-display);
+  font-size: clamp(36px, 4vw, 56px);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  margin-bottom: 24px;
+}
+.solution-headline em {
+  font-style: italic;
+  color: var(--copper);
+}
+
+.solution-body {
+  font-family: var(--f-mono);
+  font-size: 13px;
+  color: var(--ink-soft);
+  line-height: 1.8;
+  margin-bottom: 32px;
+}
+
+.pillars { display: flex; flex-direction: column; gap: 0; }
+.pillar {
+  padding: 24px 0;
+  border-bottom: 1px solid var(--rule);
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  gap: 24px;
+  align-items: start;
+  transition: padding-left .2s;
+}
+.pillar:hover { padding-left: 8px; }
+.pillar:first-child { border-top: 1px solid var(--rule); }
+
+.pillar-icon {
+  font-family: var(--f-display);
+  font-size: 36px;
+  font-weight: 900;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--copper);
+  line-height: 1;
+}
+
+.pillar-title {
+  font-family: var(--f-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.pillar-body {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  color: var(--ink-soft);
+  line-height: 1.7;
+}
+
+/* ─── TECH MOAT ─────────────────────────────────────────────────────────── */
+.tech-bg {
+  background: var(--ink);
+  color: var(--cream);
+  padding: 100px 0;
+}
+.tech-bg section { padding-top: 0; padding-bottom: 0; }
+
+.tech-headline {
+  font-family: var(--f-display);
+  font-size: clamp(36px, 4vw, 56px);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--cream);
+  margin-bottom: 60px;
+  max-width: 600px;
+}
+.tech-headline em {
+  font-style: italic;
+  color: var(--copper-lt);
+}
+
+.tech-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px;
+  background: rgba(255,255,255,0.08);
+}
+
+.tech-card {
+  background: var(--ink);
+  padding: 36px 32px;
+  position: relative;
+  overflow: hidden;
+  transition: background .2s;
+}
+.tech-card:hover { background: #161512; }
+
+.tech-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--copper), transparent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .4s ease;
+}
+.tech-card:hover::before { transform: scaleX(1); }
+
+.tech-stack {
+  font-family: var(--f-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--copper-lt);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tech-stack::before { content: '//'; color: rgba(255,255,255,0.2); }
+
+.tech-title {
+  font-family: var(--f-display);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--cream);
+  margin-bottom: 12px;
+}
+
+.tech-body {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  color: rgba(245,240,232,0.5);
+  line-height: 1.8;
+}
+
+.tech-body strong { color: rgba(245,240,232,0.85); font-weight: 400; }
+
+/* ─── METRICS ────────────────────────────────────────────────────────────── */
+.metrics-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+  margin-bottom: 80px;
+}
+
+.metric {
+  background: var(--paper);
+  padding: 40px 32px;
+  text-align: center;
+}
+
+.metric-value {
+  font-family: var(--f-display);
+  font-size: 56px;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--copper);
+  margin-bottom: 8px;
+}
+
+.metric-label {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.metric-sub {
+  font-family: var(--f-serif);
+  font-style: italic;
+  font-size: 13px;
+  color: var(--ink-faint);
+  margin-top: 6px;
+}
+
+/* ─── ROADMAP ────────────────────────────────────────────────────────────── */
+.roadmap {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  position: relative;
+}
+
+.roadmap::before {
+  content: '';
+  position: absolute;
+  top: 24px;
+  left: 120px;
+  right: 120px;
+  height: 1px;
+  background: var(--rule);
+}
+
+.phase {
+  padding: 0 32px 0 0;
+  position: relative;
+}
+
+.phase-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 2px solid var(--copper);
+  margin-bottom: 20px;
+  position: relative;
+  z-index: 1;
+  transition: background .2s;
+}
+.phase:hover .phase-dot { background: var(--copper); }
+
+.phase-num {
+  font-family: var(--f-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--copper);
+  margin-bottom: 8px;
+}
+
+.phase-title {
+  font-family: var(--f-display);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+
+.phase-body {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  color: var(--ink-soft);
+  line-height: 1.7;
+}
+
+/* ─── PRICING ─────────────────────────────────────────────────────────────── */
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.pricing-card {
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  overflow: hidden;
+  transition: border-color .2s, box-shadow .2s;
+  background: var(--white);
+}
+.pricing-card:hover {
+  border-color: var(--copper);
+  box-shadow: 0 8px 40px rgba(181,98,42,0.08);
+}
+.pricing-card.featured {
+  border-color: var(--copper);
+  background: var(--copper-bg);
+}
+
+.pricing-top {
+  padding: 28px 28px 20px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.pricing-tier {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--copper);
+  margin-bottom: 8px;
+}
+
+.pricing-price {
+  font-family: var(--f-display);
+  font-size: 40px;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  line-height: 1;
+}
+.pricing-price sup { font-size: 20px; font-weight: 400; vertical-align: super; }
+.pricing-price sub { font-family: var(--f-mono); font-size: 12px; font-weight: 400; color: var(--ink-soft); }
+
+.pricing-desc {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  color: var(--ink-soft);
+  margin-top: 8px;
+  line-height: 1.6;
+}
+
+.pricing-features {
+  padding: 20px 28px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.feature-line {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  color: var(--ink-soft);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.feature-line::before {
+  content: '◆';
+  color: var(--copper);
+  font-size: 6px;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+
+/* ─── CTA FOOTER ─────────────────────────────────────────────────────────── */
+.cta-section {
+  background: var(--cream);
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  text-align: center;
+  padding: 120px var(--gutter);
+  position: relative;
+  overflow: hidden;
+}
+
+.cta-bg-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--f-display);
+  font-size: 280px;
+  font-weight: 900;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(181,98,42,0.05);
+  pointer-events: none;
+  user-select: none;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+}
+
+.cta-eyebrow {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--copper);
+  margin-bottom: 20px;
+  position: relative;
+}
+
+.cta-headline {
+  font-family: var(--f-display);
+  font-size: clamp(40px, 6vw, 88px);
+  font-weight: 900;
+  line-height: 1.0;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  margin-bottom: 16px;
+  position: relative;
+}
+.cta-headline em { font-style: italic; color: var(--copper); }
+
+.cta-sub {
+  font-family: var(--f-serif);
+  font-style: italic;
+  font-size: 20px;
+  color: var(--ink-soft);
+  margin-bottom: 44px;
+  position: relative;
+}
+
+.cta-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  position: relative;
+}
+
+.btn-large {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: var(--ink);
+  color: var(--cream);
+  border: none;
+  padding: 16px 40px;
+  border-radius: 2px;
+  cursor: crosshair;
+  text-decoration: none;
+  display: inline-block;
+  transition: background .2s;
+}
+.btn-large:hover { background: var(--copper); }
+
+/* ─── FOOTER ──────────────────────────────────────────────────────────────── */
+footer {
+  background: var(--ink);
+  color: rgba(245,240,232,0.4);
+  padding: 48px var(--gutter);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  max-width: 100%;
+}
+
+.footer-logo {
+  font-family: var(--f-display);
+  font-weight: 900;
+  font-size: 18px;
+  letter-spacing: -0.03em;
+  color: var(--cream);
+}
+.footer-logo span { color: var(--copper-lt); }
+
+.footer-copy {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+.footer-links {
+  display: flex;
+  gap: 24px;
+  list-style: none;
+}
+.footer-links a {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(245,240,232,0.35);
+  text-decoration: none;
+  transition: color .2s;
+}
+.footer-links a:hover { color: var(--copper-lt); }
+
+/* ─── GRAPH DIAGRAM ───────────────────────────────────────────────────────── */
+.graph-container {
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  padding: 32px;
+  position: relative;
+  overflow: hidden;
+  animation: float 6s ease-in-out infinite;
+}
+
+.graph-container::before {
+  content: 'genieos GRAPH ENGINE';
+  position: absolute;
+  top: 12px; left: 16px;
+  font-family: var(--f-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: var(--ink-faint);
+}
+
+.graph-container::after {
+  content: '';
+  position: absolute;
+  bottom: 0; right: 0;
+  width: 60px; height: 60px;
+  background: radial-gradient(circle at bottom right, var(--copper-bg), transparent);
+}
+
+svg.graph { width: 100%; height: 200px; }
+
+/* ─── LIVE STATUS BAR ─────────────────────────────────────────────────────── */
+.status-bar {
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+.status-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--f-mono);
+  font-size: 10px;
+  color: var(--ink-soft);
+}
+.status-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+.status-dot.green  { background: #16a34a; }
+.status-dot.amber  { background: var(--copper); }
+
+/* ─── RESPONSIVE ──────────────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .hero            { grid-template-columns: 1fr; }
+  .hero-card       { position: static; }
+  .hero-watermark  { display: none; }
+  .solution-layout { grid-template-columns: 1fr; gap: 48px; }
+  .problems-grid, .tech-grid, .metrics-row, .pricing-grid, .roadmap { grid-template-columns: 1fr; }
+  .roadmap::before { display: none; }
+  nav .nav-links   { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── NAV ─────────────────────────────────────────────────────────────── -->
+<nav>
+  <a href="#" class="nav-logo">GEN<span>EOS</span></a>
+  <ul class="nav-links">
+    <li><a href="#solution">Solution</a></li>
+    <li><a href="#technology">Technology</a></li>
+    <li><a href="#roadmap">Roadmap</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+    <li><a href="#" class="nav-cta">Request Access</a></li>
+  </ul>
+</nav>
+
+<!-- ── TICKER ──────────────────────────────────────────────────────────── -->
+<div class="ticker-wrap">
+  <div class="ticker-inner">
+    <span class="ticker-item">ADR-001: Use Ash for all data access · STATUS: LOCKED · ENFORCED</span>
+    <span class="ticker-item">agent-7f3a queried SKL-005: semantic_search · LATENCY: 11ms</span>
+    <span class="ticker-item">CONFLICT DETECTED: ADR-006 vs ADR-001 · AUTO-REJECTED</span>
+    <span class="ticker-item">4 agents active · 91.2% compliance rate · 0 hallucinations</span>
+    <span class="ticker-item">SKL-003: deploy_production · REQUIRES HUMAN APPROVAL · PENDING</span>
+    <span class="ticker-item">Rust Graph Engine: 2.4M nodes traversed · 3.1ms</span>
+    <span class="ticker-item">ADR-001: Use Ash for all data access · STATUS: LOCKED · ENFORCED</span>
+    <span class="ticker-item">agent-7f3a queried SKL-005: semantic_search · LATENCY: 11ms</span>
+    <span class="ticker-item">CONFLICT DETECTED: ADR-006 vs ADR-001 · AUTO-REJECTED</span>
+    <span class="ticker-item">4 agents active · 91.2% compliance rate · 0 hallucinations</span>
+    <span class="ticker-item">SKL-003: deploy_production · REQUIRES HUMAN APPROVAL · PENDING</span>
+    <span class="ticker-item">Rust Graph Engine: 2.4M nodes traversed · 3.1ms</span>
+  </div>
+</div>
+
+<!-- ── HERO ─────────────────────────────────────────────────────────────── -->
+<div class="hero">
+  <div class="hero-watermark">genieos</div>
+
+  <div>
+    <div class="hero-eyebrow">The Control Plane for AI Engineering</div>
+
+    <h1 class="hero-headline">
+      The <em>Brain</em><br>behind your<br>Agent Fleet.
+    </h1>
+
+    <p class="hero-sub">
+      Autonomous AI agents are 10× faster than humans — and <em>completely amnesiac.</em> 
+      genieos gives them institutional memory, enforced architecture, and certified workflows.
+    </p>
+
+    <div class="hero-actions">
+      <a href="#" class="btn-primary">Request Early Access</a>
+      <a href="#solution" class="btn-ghost">See how it works</a>
+    </div>
+
+    <!-- Status bar -->
+    <div class="status-bar">
+      <div class="status-item">
+        <div class="status-dot green"></div>
+        MCP Server · Nominal
+      </div>
+      <div class="status-item">
+        <div class="status-dot green"></div>
+        Graph Engine · 2.4M nodes
+      </div>
+      <div class="status-item">
+        <div class="status-dot amber"></div>
+        1 Conflict Pending Review
+      </div>
+      <div class="status-item" style="margin-left:auto; color: var(--ink-faint);">
+        genieos.dev · v0.9.1-beta
+      </div>
+    </div>
+  </div>
+
+  <!-- Hero card: agent query simulation -->
+  <div class="hero-card">
+    <div class="card-header">
+      <div class="card-dot" style="background:#ff5f57"></div>
+      <div class="card-dot" style="background:#febc2e"></div>
+      <div class="card-dot" style="background:#28c840"></div>
+      <span class="card-title">genieos MCP · Agent Query</span>
+    </div>
+    <div class="card-body">
+      <div class="card-query">
+        "How should I handle data persistence<br>in this repo?"
+      </div>
+
+      <div style="font-size:9px; letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-faint); margin-bottom:8px;">↳ Returning 2 relevant decisions</div>
+
+      <div class="card-result">
+        <div class="card-adr">
+          <div class="adr-id">ADR-001 <span class="adr-lock">🔒 LOCKED</span></div>
+          <div class="adr-title">Use Ash Framework for all data access layers</div>
+          <div class="adr-meta">
+            <span class="tag accepted">Accepted</span>
+            <span class="tag locked">Immutable</span>
+            <span class="tag">data</span>
+            <span class="tag">arch</span>
+          </div>
+        </div>
+        <div class="card-adr" style="border-left-color: var(--teal);">
+          <div class="adr-id" style="color:var(--teal)">ADR-002</div>
+          <div class="adr-title">PostgreSQL + pgvector for semantic and relational storage</div>
+          <div class="adr-meta">
+            <span class="tag accepted">Accepted</span>
+            <span class="tag">db</span>
+            <span class="tag">ai</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-latency">
+        Response latency: <span class="latency-val">14ms</span> · Semantic similarity: <span class="latency-val">0.94</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── DIVIDER ──────────────────────────────────────────────────────────── -->
+<div style="max-width: var(--max); margin: 0 auto; padding: 0 var(--gutter);">
+  <div class="section-rule"></div>
+</div>
+
+<!-- ── PROBLEMS ─────────────────────────────────────────────────────────── -->
+<section>
+  <div class="section-label">
+    <span class="section-num">01</span>
+    The Problem
+  </div>
+
+  <div style="margin-bottom: 48px; max-width: 640px;">
+    <h2 style="font-family: var(--f-display); font-size: clamp(28px,3vw,40px); font-weight:900; letter-spacing:-0.03em; line-height:1.1; color:var(--ink); margin-bottom:16px;">
+      Agentic Chaos is Already Here.
+    </h2>
+    <p style="font-family:var(--f-mono); font-size:13px; color:var(--ink-soft); line-height:1.8;">
+      Enterprises deploying AI agents today face three structural failures that compound with every new agent added to the fleet.
+    </p>
+  </div>
+
+  <div class="problems-grid">
+    <div class="problem-card">
+      <div class="problem-number">01</div>
+      <div class="problem-title">Architectural Drift</div>
+      <div class="problem-desc">
+        Agents statistically favor legacy patterns because they dominate existing code. Migrations stall. Technical debt accelerates. Deprecated abstractions resurface.
+      </div>
+    </div>
+    <div class="problem-card">
+      <div class="problem-number">02</div>
+      <div class="problem-title">Context Window Bloat</div>
+      <div class="problem-desc">
+        Feeding 1M+ line repositories into an agent is expensive, noisy, and produces hallucinations. Relevant context must be retrieved, not dumped.
+      </div>
+    </div>
+    <div class="problem-card">
+      <div class="problem-number">03</div>
+      <div class="problem-title">Governance Vacuum</div>
+      <div class="problem-desc">
+        There is no "Active Directory" for agents. Enterprises cannot control which agents have permission to deploy to production or access PII data.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── SOLUTION ─────────────────────────────────────────────────────────── -->
+<section id="solution">
+  <div class="section-label">
+    <span class="section-num">02</span>
+    The Solution
+  </div>
+
+  <div class="solution-layout">
+    <div>
+      <h2 class="solution-headline">
+        The <em>Brain</em> and the <em>Hands</em> for every agent.
+      </h2>
+      <p class="solution-body">
+        genieos provides the institutional memory your agents fundamentally lack. 
+        Before any agent writes a line of code, it queries the Decision Registry to align with current architecture. 
+        Before it executes any workflow, it reaches for a Certified Skill instead of hallucinating a script.
+      </p>
+      <p class="solution-body" style="margin-top:-16px;">
+        The result: consistent, compliant, production-grade output at the speed of AI.
+      </p>
+
+      <!-- Graph diagram -->
+      <div class="graph-container">
+        <svg class="graph" viewBox="0 0 360 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Connection lines -->
+          <line x1="180" y1="100" x2="80"  y2="40"  stroke="#b5622a" stroke-width="1" stroke-dasharray="4 3" opacity="0.4"/>
+          <line x1="180" y1="100" x2="280" y2="40"  stroke="#b5622a" stroke-width="1" stroke-dasharray="4 3" opacity="0.4"/>
+          <line x1="180" y1="100" x2="60"  y2="150" stroke="#1a5c54" stroke-width="1" stroke-dasharray="4 3" opacity="0.4"/>
+          <line x1="180" y1="100" x2="300" y2="150" stroke="#1a5c54" stroke-width="1" stroke-dasharray="4 3" opacity="0.4"/>
+          <line x1="80"  y1="40"  x2="280" y2="40"  stroke="#0f0e0c" stroke-width="0.5" opacity="0.08"/>
+
+          <!-- Outer nodes -->
+          <circle cx="80"  cy="40"  r="22" fill="white" stroke="#b5622a" stroke-width="1.5"/>
+          <circle cx="280" cy="40"  r="22" fill="white" stroke="#b5622a" stroke-width="1.5"/>
+          <circle cx="60"  cy="155" r="18" fill="white" stroke="#1a5c54" stroke-width="1"/>
+          <circle cx="300" cy="155" r="18" fill="white" stroke="#1a5c54" stroke-width="1"/>
+          <circle cx="180" cy="155" r="16" fill="white" stroke="#0f0e0c" stroke-width="0.5" opacity="0.3"/>
+
+          <!-- Center node -->
+          <circle cx="180" cy="100" r="30" fill="#f5f0e8" stroke="#b5622a" stroke-width="2"/>
+          <circle cx="180" cy="100" r="24" fill="white" stroke="#b5622a" stroke-width="1" stroke-dasharray="3 2"/>
+
+          <!-- Labels -->
+          <text x="80"  y="37"  text-anchor="middle" font-family="DM Mono,monospace" font-size="7" fill="#b5622a" dy="2">ADR</text>
+          <text x="80"  y="47"  text-anchor="middle" font-family="DM Mono,monospace" font-size="6" fill="#6b6659">Registry</text>
+          <text x="280" y="37"  text-anchor="middle" font-family="DM Mono,monospace" font-size="7" fill="#b5622a" dy="2">Skill</text>
+          <text x="280" y="47"  text-anchor="middle" font-family="DM Mono,monospace" font-size="6" fill="#6b6659">Library</text>
+          <text x="60"  y="153" text-anchor="middle" font-family="DM Mono,monospace" font-size="6" fill="#1a5c54" dy="2">Agents</text>
+          <text x="300" y="153" text-anchor="middle" font-family="DM Mono,monospace" font-size="6" fill="#1a5c54" dy="2">Humans</text>
+          <text x="180" y="153" text-anchor="middle" font-family="DM Mono,monospace" font-size="6" fill="#b8b2a7" dy="2">pgvector</text>
+
+          <text x="180" y="97"  text-anchor="middle" font-family="Playfair Display,serif" font-size="10" font-weight="900" fill="#0f0e0c" dy="2">GEN</text>
+          <text x="180" y="110" text-anchor="middle" font-family="Playfair Display,serif" font-size="10" font-weight="900" fill="#b5622a" dy="2">EOS</text>
+        </svg>
+        <div style="font-family:var(--f-mono); font-size:10px; color:var(--ink-faint); text-align:center; margin-top:8px;">
+          Real-time graph traversal · Rust NIF · &lt;5ms latency
+        </div>
+      </div>
+    </div>
+
+    <div class="pillars">
+      <div class="pillar">
+        <div class="pillar-icon">01</div>
+        <div>
+          <div class="pillar-title">The Decision Registry</div>
+          <div class="pillar-body">
+            Stores, versions, and enforces Architectural Decision Records (ADRs). Agents query in natural language via pgvector semantic search. "Locked" decisions auto-reject conflicting proposals before they reach production.
+          </div>
+        </div>
+      </div>
+      <div class="pillar">
+        <div class="pillar-icon">02</div>
+        <div>
+          <div class="pillar-title">The Skill Library</div>
+          <div class="pillar-body">
+            A registry of certified, versioned procedural workflows — from "provision Azure resources" to "run migrations." Agents reach for approved skills instead of hallucinating scripts that don't exist.
+          </div>
+        </div>
+      </div>
+      <div class="pillar">
+        <div class="pillar-icon">03</div>
+        <div>
+          <div class="pillar-title">Deep Context Engine</div>
+          <div class="pillar-body">
+            A Rust-based graph engine performs real-time impact analysis. Before an agent changes a module, genieos surfaces every connected rule, skill, and constraint across your entire architectural graph.
+          </div>
+        </div>
+      </div>
+      <div class="pillar">
+        <div class="pillar-icon">04</div>
+        <div>
+          <div class="pillar-title">Agent RBAC</div>
+          <div class="pillar-body">
+            Define roles — <code style="background:var(--cream);padding:1px 4px;font-size:11px;">junior-patcher</code>, <code style="background:var(--cream);padding:1px 4px;font-size:11px;">senior-architect</code>, <code style="background:var(--cream);padding:1px 4px;font-size:11px;">code-reviewer</code> — and enforce permission boundaries. Destructive skills require human approval. Production deployments require elevated trust.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── TECHNOLOGY ─────────────────────────────────────────────────────────── -->
+<div class="tech-bg" id="technology">
+  <section>
+    <div class="section-label" style="color:var(--copper-lt); border: none;">
+      <span class="section-num" style="color:rgba(255,255,255,0.2)">03</span>
+      The Technology Moat
+    </div>
+
+    <h2 class="tech-headline">
+      Built for the <em>latency</em><br>requirements of production AI.
+    </h2>
+
+    <div class="tech-grid">
+      <div class="tech-card">
+        <div class="tech-stack">Elixir · Ash Framework</div>
+        <div class="tech-title">Policy-First Data Layer</div>
+        <div class="tech-body">
+          Ash's declarative resource model maps perfectly to governance requirements. Every resource has <strong>built-in RBAC, policy enforcement, and audit logging</strong> — not bolted on afterward. AshJsonApi exposes the MCP-compatible JSON-RPC surface. Ash Policies reject non-compliant agent actions before they reach the database.
+        </div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-stack">Rust · NIFs</div>
+        <div class="tech-title">Graph Engine at Native Speed</div>
+        <div class="tech-body">
+          A custom graph traversal engine written in Rust, embedded directly into the Elixir node as a NIF. <strong>No microservice boundary. No network hop.</strong> Traversal of 2.4M architectural nodes in under 3ms. The graph understands which ADRs govern which modules, which skills modify which resources, and the full blast radius of any proposed change.
+        </div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-stack">PostgreSQL · pgvector</div>
+        <div class="tech-title">Hybrid Semantic Memory</div>
+        <div class="tech-body">
+          Decisions and skills are embedded using <strong>OpenAI text-embedding-3-small</strong> or local Ollama models. Agents retrieve relevant context via cosine similarity — not keyword search. The hybrid index combines vector proximity with graph connectivity: finding not just <em>similar</em> rules, but <em>related</em> ones.
+        </div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-stack">MCP · JSON-RPC</div>
+        <div class="tech-title">Native Agent Protocol</div>
+        <div class="tech-body">
+          Purpose-built for the <strong>Model Context Protocol</strong>. genieos runs as a local MCP server sidecar for Cursor and VSCode, or as a central team server. Skills are exported as native MCP tools — agents in Devin, Cursor, and OpenDevin pick them up without any configuration. <strong>Plug-and-play governance.</strong>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ── METRICS ────────────────────────────────────────────────────────────── -->
+<section>
+  <div class="section-label">
+    <span class="section-num">04</span>
+    Success Metrics
+  </div>
+
+  <div class="metrics-row">
+    <div class="metric">
+      <div class="metric-value">−30%</div>
+      <div class="metric-label">Hallucination Rate</div>
+      <div class="metric-sub">Agents attempting non-existent internal libraries</div>
+    </div>
+    <div class="metric">
+      <div class="metric-value">100%</div>
+      <div class="metric-label">ADR Compliance</div>
+      <div class="metric-sub">Agent-generated PRs adhering to Accepted decisions</div>
+    </div>
+    <div class="metric">
+      <div class="metric-value">&lt;5min</div>
+      <div class="metric-label">Agent Onboarding</div>
+      <div class="metric-sub">New agents reach productive CI/CD-passing state</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── ROADMAP ────────────────────────────────────────────────────────────── -->
+<section id="roadmap">
+  <div class="section-label">
+    <span class="section-num">05</span>
+    The Roadmap
+  </div>
+
+  <div style="margin-bottom: 60px;">
+    <h2 style="font-family:var(--f-display); font-size:clamp(28px,3vw,40px); font-weight:900; letter-spacing:-0.03em; line-height:1.1; color:var(--ink); max-width:600px;">
+      From Governance to <em style="color:var(--copper)">App Factory.</em>
+    </h2>
+  </div>
+
+  <div class="roadmap">
+    <div class="phase">
+      <div class="phase-dot"></div>
+      <div class="phase-num">Phase 1 · Now</div>
+      <div class="phase-title">Align</div>
+      <div class="phase-body">
+        Standardize architectural alignment for AI agents via MCP. Eliminate legacy code generation. Deploy the Decision Registry and Skill Library as an MCP-native sidecar. Measure and enforce compliance.
+      </div>
+    </div>
+    <div class="phase">
+      <div class="phase-dot" style="border-color: var(--ink-faint);"></div>
+      <div class="phase-num" style="color:var(--ink-faint)">Phase 2 · 2025</div>
+      <div class="phase-title" style="color:var(--ink-soft)">Sync</div>
+      <div class="phase-body">
+        Implement the "Daily Heartbeat" — active synchronization of architectural changes across human teams and agent fleets. Automatic ADR proposals from GitHub and Slack signals. Cross-project Skill Marketplace.
+      </div>
+    </div>
+    <div class="phase">
+      <div class="phase-dot" style="border-color: var(--ink-faint);"></div>
+      <div class="phase-num" style="color:var(--ink-faint)">Phase 3 · 2026</div>
+      <div class="phase-title" style="color:var(--ink-soft)">Evolve</div>
+      <div class="phase-body">
+        Session-tracking data fine-tunes proprietary, domain-specific models. genieos becomes an <strong>App Factory</strong> — agents assemble production-grade products from session-tuned skills rather than writing from scratch.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── PRICING ────────────────────────────────────────────────────────────── -->
+<section id="pricing" style="background: var(--cream);">
+  <div class="section-label">
+    <span class="section-num">06</span>
+    Pricing
+  </div>
+
+  <div style="margin-bottom: 48px;">
+    <h2 style="font-family:var(--f-display); font-size:clamp(28px,3vw,40px); font-weight:900; letter-spacing:-0.03em; line-height:1.1; color:var(--ink); max-width:540px;">
+      Scales with your <em style="color:var(--copper)">agent workforce.</em>
+    </h2>
+  </div>
+
+  <div class="pricing-grid">
+    <div class="pricing-card">
+      <div class="pricing-top">
+        <div class="pricing-tier">Starter</div>
+        <div class="pricing-price"><sup>$</sup>0<sub>/mo</sub></div>
+        <div class="pricing-desc">For individual developers and open source projects. Local MCP server. Full feature access.</div>
+      </div>
+      <div class="pricing-features">
+        <div class="feature-line">1 genieos server (local only)</div>
+        <div class="feature-line">Up to 5 agents</div>
+        <div class="feature-line">50 ADRs · 20 Skills</div>
+        <div class="feature-line">Community support</div>
+      </div>
+    </div>
+    <div class="pricing-card featured">
+      <div class="pricing-top">
+        <div class="pricing-tier">Team</div>
+        <div class="pricing-price"><sup>$</sup>50<sub>/agent/mo</sub></div>
+        <div class="pricing-desc">For engineering teams. Central server, full RBAC, audit logging, and human-in-the-loop governance.</div>
+      </div>
+      <div class="pricing-features">
+        <div class="feature-line">Unlimited ADRs & Skills</div>
+        <div class="feature-line">Agent RBAC & policy enforcement</div>
+        <div class="feature-line">Full audit log & telemetry</div>
+        <div class="feature-line">AshJsonApi + AshGraphQL</div>
+        <div class="feature-line">LiveView governance dashboard</div>
+        <div class="feature-line">Priority support</div>
+      </div>
+    </div>
+    <div class="pricing-card">
+      <div class="pricing-top">
+        <div class="pricing-tier">Enterprise</div>
+        <div class="pricing-price" style="font-size:28px; padding-top:6px;">Custom</div>
+        <div class="pricing-desc">For organizations managing 50+ repos and 100+ developers. SLA, SSO, on-prem deployment.</div>
+      </div>
+      <div class="pricing-features">
+        <div class="feature-line">Everything in Team</div>
+        <div class="feature-line">On-premise / private cloud</div>
+        <div class="feature-line">SSO & enterprise auth</div>
+        <div class="feature-line">Skill Marketplace access</div>
+        <div class="feature-line">Custom fine-tuning pipeline</div>
+        <div class="feature-line">Dedicated CSM + SLA</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── CTA ───────────────────────────────────────────────────────────────── -->
+<div class="cta-section">
+  <div class="cta-bg-text">genieos</div>
+  <div class="cta-eyebrow">The App Factory awaits</div>
+  <h2 class="cta-headline">
+    Build the future<br>with <em>agents who remember.</em>
+  </h2>
+  <p class="cta-sub">
+    The fidelity of your genieos Graph determines the value of your engineering org.
+  </p>
+  <div class="cta-actions">
+    <a href="#" class="btn-large">Request Early Access</a>
+    <a href="#" class="btn-ghost" style="font-family:var(--f-mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-soft); text-decoration:none; display:flex; align-items:center; gap:8px;">
+      Read the docs
+    </a>
+  </div>
+  <div style="margin-top:32px; font-family:var(--f-mono); font-size:10px; color:var(--ink-faint); letter-spacing:0.08em;">
+    genieos.dev · Elixir · Rust · MCP-Native · pgvector
+  </div>
+</div>
+
+<!-- ── FOOTER ─────────────────────────────────────────────────────────────── -->
+<footer>
+  <div class="footer-logo">GEN<span>EOS</span></div>
+  <ul class="footer-links">
+    <li><a href="#">Docs</a></li>
+    <li><a href="#">GitHub</a></li>
+    <li><a href="#">Blog</a></li>
+    <li><a href="#">Status</a></li>
+    <li><a href="#">Privacy</a></li>
+  </ul>
+  <div class="footer-copy">© 2025 genieos · genieos.dev · Built with Elixir, Ash & Rust</div>
+</footer>
+
+<script>
+// Intersection Observer for scroll-triggered animations
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.style.animation = 'fadeUp .5s ease both';
+      observer.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.problem-card, .tech-card, .phase, .pricing-card, .pillar, .metric').forEach(el => {
+  el.style.opacity = '0';
+  observer.observe(el);
+});
+
+// Smooth cursor crosshair glow (subtle)
+let lastX = 0, lastY = 0;
+const glow = document.createElement('div');
+glow.style.cssText = `
+  position:fixed; pointer-events:none; z-index:9998;
+  width:300px; height:300px; border-radius:50%;
+  background:radial-gradient(circle, rgba(181,98,42,0.04) 0%, transparent 70%);
+  transform:translate(-50%,-50%);
+  transition: left .15s ease, top .15s ease;
+  left:-300px; top:-300px;
+`;
+document.body.appendChild(glow);
+
+document.addEventListener('mousemove', e => {
+  glow.style.left = e.clientX + 'px';
+  glow.style.top  = e.clientY + 'px';
+});
+</script>
+</body>
+</html>

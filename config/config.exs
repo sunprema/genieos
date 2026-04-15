@@ -12,7 +12,7 @@ config :ash_oban, pro?: false
 config :genieos, Oban,
   engine: Oban.Engines.Basic,
   notifier: Oban.Notifiers.Postgres,
-  queues: [default: 10],
+  queues: [default: 10, embeddings: 3],
   repo: Genieos.Repo,
   plugins: [{Oban.Plugins.Cron, []}]
 
@@ -72,10 +72,12 @@ config :spark,
     ]
   ]
 
+config :genieos, Genieos.Repo, types: Genieos.PostgrexTypes
+
 config :genieos,
   ecto_repos: [Genieos.Repo],
   generators: [timestamp_type: :utc_datetime],
-  ash_domains: [Genieos.Accounts]
+  ash_domains: [Genieos.Accounts, Genieos.Decisions]
 
 # Configure the endpoint
 config :genieos, GenieosWeb.Endpoint,

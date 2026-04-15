@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>genieos — New ADR</title>
+<style>
+  :root {
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    --bg-page:    #f0efed;
+    --bg-primary: #ffffff;
+    --bg-secondary: #f5f5f4;
+    --text-primary:   #1a1a18;
+    --text-secondary: #57534e;
+    --text-tertiary:  #a8a29e;
+    --border-subtle: rgba(15,14,12,0.10);
+    --border-mid:    rgba(15,14,12,0.20);
+    --border-strong: rgba(15,14,12,0.35);
+    --green-bg:   #EAF3DE; --green-text: #27500A; --green-border: #3B6D11;
+    --amber-bg:   #FAEEDA; --amber-text: #633806; --amber-border: #854F0B;
+    --red-bg:     #FCEBEB; --red-text:   #791F1F; --red-border:   #A32D2D;
+    --blue-bg:    #E6F1FB; --blue-text:  #0C447C; --blue-border:  #185FA5;
+    --r-md: 8px; --r-lg: 12px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg-page); font-family: var(--font-sans); font-size: 13px; color: var(--text-primary); }
+
+  .shell { display: flex; height: 100vh; overflow: hidden; }
+
+  .sidebar { width: 192px; flex-shrink: 0; background: var(--bg-primary); border-right: 0.5px solid var(--border-subtle); display: flex; flex-direction: column; }
+  .sidebar-logo { padding: 18px 16px 16px; border-bottom: 0.5px solid var(--border-subtle); font-size: 15px; font-weight: 500; letter-spacing: -0.01em; }
+  .sidebar-logo span { color: var(--text-secondary); font-weight: 400; }
+  .nav-label { font-size: 11px; color: var(--text-tertiary); padding: 14px 16px 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .nav-item { display: flex; align-items: center; gap: 8px; padding: 7px 16px; font-size: 13px; color: var(--text-secondary); cursor: default; }
+  .nav-item:hover { background: var(--bg-secondary); }
+  .nav-item.active { color: var(--text-primary); background: var(--bg-secondary); font-weight: 500; position: relative; }
+  .nav-item.active::before { content: ''; position: absolute; left: 0; top: 4px; bottom: 4px; width: 2px; background: var(--text-primary); border-radius: 0 2px 2px 0; }
+  .nav-icon { width: 14px; height: 14px; opacity: .5; flex-shrink: 0; }
+  .nav-item.active .nav-icon { opacity: 1; }
+  .sidebar-footer { margin-top: auto; padding: 14px 16px; border-top: 0.5px solid var(--border-subtle); font-size: 11px; color: var(--text-tertiary); }
+
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  .topbar { background: var(--bg-primary); border-bottom: 0.5px solid var(--border-subtle); padding: 0 24px; height: 48px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .topbar-breadcrumb { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+  .crumb { color: var(--text-tertiary); }
+  .sep { color: var(--text-tertiary); font-size: 11px; }
+  .current { color: var(--text-primary); font-weight: 500; }
+  .topbar-right { display: flex; align-items: center; gap: 8px; }
+
+  .step-bar { background: var(--bg-primary); border-bottom: 0.5px solid var(--border-subtle); padding: 0 24px; display: flex; align-items: center; gap: 0; flex-shrink: 0; height: 52px; }
+  .step { display: flex; align-items: center; gap: 8px; padding: 0 24px 0 0; position: relative; cursor: default; }
+  .step:not(:last-child)::after { content: ''; position: absolute; right: 8px; top: 50%; width: 10px; height: 0.5px; background: var(--border-mid); }
+  .step-num { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500; border: 0.5px solid var(--border-mid); background: transparent; color: var(--text-tertiary); flex-shrink: 0; }
+  .step-num.done { background: var(--text-primary); color: var(--bg-primary); border-color: var(--text-primary); }
+  .step-num.active { background: var(--bg-primary); color: var(--text-primary); border: 1.5px solid var(--text-primary); }
+  .step-label { font-size: 12px; color: var(--text-tertiary); white-space: nowrap; }
+  .step-label.active { color: var(--text-primary); font-weight: 500; }
+
+  .body { flex: 1; overflow-y: auto; padding: 24px; display: flex; gap: 20px; align-items: flex-start; }
+
+  .form-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+
+  .form-card { background: var(--bg-primary); border: 0.5px solid var(--border-subtle); border-radius: var(--r-lg); overflow: hidden; }
+  .form-card-header { padding: 14px 20px; border-bottom: 0.5px solid var(--border-subtle); }
+  .form-card-title { font-size: 13px; font-weight: 500; color: var(--text-primary); margin-bottom: 2px; }
+  .form-card-sub { font-size: 11px; color: var(--text-tertiary); }
+  .form-card-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field-label { font-size: 12px; font-weight: 500; color: var(--text-secondary); display: flex; align-items: center; gap: 4px; }
+  .field-req { color: var(--red-text); font-size: 11px; }
+  .field-hint { font-size: 11px; color: var(--text-tertiary); margin-top: 1px; }
+
+  input[type=text], select, textarea {
+    width: 100%; padding: 8px 10px;
+    border: 0.5px solid var(--border-mid);
+    border-radius: var(--r-md);
+    font-family: var(--font-sans); font-size: 13px;
+    color: var(--text-primary); background: var(--bg-primary);
+    outline: none; resize: vertical;
+    appearance: none; -webkit-appearance: none;
+  }
+  input[type=text]:focus, select:focus, textarea:focus { border-color: var(--border-strong); box-shadow: 0 0 0 3px rgba(15,14,12,0.06); }
+
+  .select-wrap { position: relative; }
+  .select-wrap select { padding-right: 28px; cursor: default; }
+  .select-wrap::after { content: ''; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid var(--text-tertiary); pointer-events: none; }
+
+  .two-up { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px; }
+
+  .tag-input-wrap { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 8px; border: 0.5px solid var(--border-mid); border-radius: var(--r-md); background: var(--bg-primary); min-height: 38px; align-items: center; }
+  .tag-pill { display: flex; align-items: center; gap: 4px; background: var(--bg-secondary); border: 0.5px solid var(--border-subtle); border-radius: 99px; padding: 2px 8px 2px 10px; font-size: 12px; color: var(--text-secondary); }
+  .tag-remove { width: 14px; height: 14px; border-radius: 50%; background: var(--border-mid); color: var(--text-tertiary); display: flex; align-items: center; justify-content: center; font-size: 9px; cursor: default; flex-shrink: 0; line-height: 1; }
+  .tag-ghost-input { border: none; outline: none; font-size: 13px; color: var(--text-primary); background: transparent; font-family: var(--font-sans); min-width: 80px; flex: 1; padding: 2px; }
+  .tag-ghost-input::placeholder { color: var(--text-tertiary); }
+
+  .conflict-box { background: var(--amber-bg); border: 0.5px solid var(--amber-border); border-radius: var(--r-lg); padding: 16px 18px; }
+  .conflict-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .conflict-icon { width: 16px; height: 16px; border-radius: 50%; background: var(--amber-border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .conflict-title { font-size: 12px; font-weight: 500; color: var(--amber-text); }
+  .conflict-item { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; background: rgba(255,255,255,0.55); border-radius: var(--r-md); border: 0.5px solid rgba(133,79,11,0.18); margin-bottom: 6px; }
+  .conflict-item:last-child { margin-bottom: 0; }
+  .conflict-id { font-family: var(--font-mono); font-size: 11px; color: var(--amber-border); min-width: 52px; margin-top: 1px; }
+  .conflict-desc { font-size: 12px; color: var(--amber-text); line-height: 1.5; flex: 1; }
+  .conflict-badge { font-size: 10px; padding: 1px 6px; border-radius: 99px; background: var(--amber-border); color: #fff; white-space: nowrap; margin-left: 6px; margin-top: 1px; font-weight: 400; }
+
+  .preview-col { width: 288px; flex-shrink: 0; display: flex; flex-direction: column; gap: 14px; }
+
+  .preview-card { background: var(--bg-primary); border: 0.5px solid var(--border-subtle); border-radius: var(--r-lg); overflow: hidden; }
+  .preview-header { padding: 12px 16px; border-bottom: 0.5px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; }
+  .preview-title { font-size: 12px; font-weight: 500; color: var(--text-primary); }
+  .preview-badge { font-size: 10px; padding: 2px 7px; border-radius: 99px; }
+  .badge-proposed { background: var(--amber-bg); color: var(--amber-text); }
+
+  .preview-body { padding: 14px 16px; }
+  .preview-id { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); margin-bottom: 5px; }
+  .preview-adr-title { font-size: 13px; font-weight: 500; color: var(--text-primary); line-height: 1.35; margin-bottom: 10px; }
+  .preview-section { margin-bottom: 10px; }
+  .preview-section-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); margin-bottom: 3px; }
+  .preview-section-body { font-size: 12px; color: var(--text-secondary); line-height: 1.55; }
+  .preview-divider { height: 0.5px; background: var(--border-subtle); margin: 10px 0; }
+  .preview-meta-row { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text-tertiary); padding: 3px 0; }
+  .preview-meta-val { color: var(--text-secondary); }
+  .preview-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .preview-tag { font-size: 10px; padding: 2px 7px; border-radius: 99px; background: var(--bg-secondary); border: 0.5px solid var(--border-subtle); color: var(--text-secondary); }
+
+  .related-item { padding: 9px 14px; display: flex; align-items: center; gap: 8px; border-bottom: 0.5px solid var(--border-subtle); }
+  .related-item:last-child { border-bottom: none; }
+  .related-id { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); min-width: 52px; }
+  .related-title { font-size: 12px; color: var(--text-secondary); flex: 1; }
+  .sim-bar-track { height: 3px; width: 44px; background: var(--border-subtle); border-radius: 2px; overflow: hidden; flex-shrink: 0; }
+  .sim-bar-fill { height: 100%; border-radius: 2px; }
+
+  .btn { font-size: 12px; padding: 7px 14px; border-radius: var(--r-md); cursor: default; font-family: var(--font-sans); border: 0.5px solid var(--border-mid); background: transparent; color: var(--text-primary); }
+  .btn:hover { background: var(--bg-secondary); }
+  .btn.primary { background: var(--text-primary); color: var(--bg-primary); border-color: var(--text-primary); }
+  .btn.ghost { border-color: transparent; color: var(--text-secondary); }
+  .btn.ghost:hover { background: var(--bg-secondary); }
+  .btn.danger-outline { border-color: var(--red-border); color: var(--red-text); }
+  .btn.danger-outline:hover { background: var(--red-bg); }
+
+  .footer-bar { background: var(--bg-primary); border-top: 0.5px solid var(--border-subtle); padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .footer-left { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-tertiary); }
+  .footer-right { display: flex; align-items: center; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <aside class="sidebar">
+    <div class="sidebar-logo">Gen<span>eos</span></div>
+    <div class="nav-label">Workspace</div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="9" y="1" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="1" y="9" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="9" y="9" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/></svg>
+      Overview
+    </div>
+    <div class="nav-item active">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.2"/><path d="M8 5v4l2.5 1.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      Decisions
+    </div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M8 1l2 4h4l-3 3 1 4-4-2-4 2 1-4-3-3h4z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+      Skills
+    </div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5" r="3" stroke="currentColor" stroke-width="1.2"/><path d="M2 14c0-3.314 2.686-5 6-5s6 1.686 6 5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      Agents
+    </div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M5 6h6M5 9h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      Audit log
+    </div>
+    <div class="sidebar-footer">v0.9.1 · MCP nominal</div>
+  </aside>
+
+  <div class="main">
+
+    <div class="topbar">
+      <div class="topbar-breadcrumb">
+        <span class="crumb">Decisions</span>
+        <span class="sep">›</span>
+        <span class="current">New ADR</span>
+      </div>
+      <div class="topbar-right">
+        <button class="btn ghost">Save draft</button>
+        <button class="btn danger-outline">Discard</button>
+      </div>
+    </div>
+
+    <div class="step-bar">
+      <div class="step">
+        <div class="step-num done">
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 5l2.5 2.5L8 3" stroke="white" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <span class="step-label">Basics</span>
+      </div>
+      <div class="step">
+        <div class="step-num active">2</div>
+        <span class="step-label active">Decision &amp; rationale</span>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <span class="step-label">Consequences</span>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <span class="step-label">Review &amp; submit</span>
+      </div>
+    </div>
+
+    <div class="body">
+
+      <div class="form-col">
+
+        <div class="form-card">
+          <div class="form-card-header">
+            <div class="form-card-title">Context</div>
+            <div class="form-card-sub">Describe the situation and forces that led to this decision.</div>
+          </div>
+          <div class="form-card-body">
+            <div class="field">
+              <label class="field-label">Title <span class="field-req">*</span></label>
+              <input type="text" value="Use Rust NIFs for graph traversal in the hot path">
+              <span class="field-hint">Be specific — agents query this by natural language.</span>
+            </div>
+            <div class="two-up">
+              <div class="field">
+                <label class="field-label">Status <span class="field-req">*</span></label>
+                <div class="select-wrap">
+                  <select>
+                    <option selected>Proposed</option>
+                    <option>Accepted</option>
+                    <option>Deprecated</option>
+                    <option>Superseded</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label">Module / scope</label>
+                <input type="text" value="graph-engine" placeholder="e.g. core, api, jobs">
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label">Tags</label>
+              <div class="tag-input-wrap">
+                <div class="tag-pill">rust<div class="tag-remove">×</div></div>
+                <div class="tag-pill">performance<div class="tag-remove">×</div></div>
+                <div class="tag-pill">graph<div class="tag-remove">×</div></div>
+                <input class="tag-ghost-input" type="text" placeholder="Add tag…">
+              </div>
+              <span class="field-hint">Used for semantic retrieval by agents.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-card">
+          <div class="form-card-header">
+            <div class="form-card-title">Decision &amp; rationale</div>
+            <div class="form-card-sub">State the decision clearly, then explain why this option was chosen over alternatives.</div>
+          </div>
+          <div class="form-card-body">
+            <div class="field">
+              <label class="field-label">Decision statement <span class="field-req">*</span></label>
+              <textarea rows="3">We will implement the graph traversal engine as a Rust NIF via Rustler, embedded directly into the Elixir node. No separate microservice or network boundary is acceptable for this component.</textarea>
+              <span class="field-hint">Write in the imperative. Agents quote this verbatim when asked for guidance.</span>
+            </div>
+            <div class="field">
+              <label class="field-label">Rationale <span class="field-req">*</span></label>
+              <textarea rows="4">Graph traversal across 2M+ architectural nodes must complete in under 5ms per query to meet MCP latency requirements. Pure Elixir alternatives benchmarked at 40–90ms. A Rust NIF achieves sub-3ms with zero network overhead. Microservice approaches add 15–25ms baseline latency regardless of algorithm quality.</textarea>
+            </div>
+            <div class="field">
+              <label class="field-label">Alternatives considered</label>
+              <textarea rows="3" placeholder="What else was evaluated and why it was rejected…">Pure Elixir ETS: 40ms p99, unacceptable. External Go microservice: 18ms baseline, adds deployment complexity. Mnesia: eventual consistency incompatible with real-time policy enforcement.</textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="conflict-box">
+          <div class="conflict-header">
+            <div class="conflict-icon">
+              <svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M4 1.5v3M4 6v.5" stroke="white" stroke-width="1.3" stroke-linecap="round"/></svg>
+            </div>
+            <span class="conflict-title">Potential conflicts detected — review before continuing</span>
+          </div>
+          <div class="conflict-item">
+            <span class="conflict-id">ADR-001</span>
+            <span class="conflict-desc">Mandates Ash for all data access. Confirm the NIF does not bypass Ash for reads/writes to shared resources.</span>
+            <span class="conflict-badge">Review</span>
+          </div>
+          <div class="conflict-item">
+            <span class="conflict-id">ADR-003</span>
+            <span class="conflict-desc">Oban approved for background work. Confirm long-running graph jobs still route through Oban, not blocking the NIF thread pool.</span>
+            <span class="conflict-badge">Minor</span>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="preview-col">
+
+        <div class="preview-card">
+          <div class="preview-header">
+            <span class="preview-title">Live preview</span>
+            <span class="preview-badge badge-proposed">proposed</span>
+          </div>
+          <div class="preview-body">
+            <div class="preview-id">ADR-008 · graph-engine</div>
+            <div class="preview-adr-title">Use Rust NIFs for graph traversal in the hot path</div>
+            <div class="preview-section">
+              <div class="preview-section-label">Decision</div>
+              <div class="preview-section-body">Implement the graph traversal engine as a Rust NIF via Rustler, embedded directly into the Elixir node. No separate microservice or network boundary is acceptable.</div>
+            </div>
+            <div class="preview-divider"></div>
+            <div class="preview-meta-row"><span>Status</span><span class="preview-meta-val">Proposed</span></div>
+            <div class="preview-meta-row"><span>Author</span><span class="preview-meta-val">You</span></div>
+            <div class="preview-meta-row"><span>Scope</span><span class="preview-meta-val">graph-engine</span></div>
+            <div class="preview-meta-row"><span>Locked</span><span class="preview-meta-val">No</span></div>
+            <div class="preview-divider"></div>
+            <div class="preview-section-label">Tags</div>
+            <div class="preview-tags">
+              <span class="preview-tag">rust</span>
+              <span class="preview-tag">performance</span>
+              <span class="preview-tag">graph</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="preview-card">
+          <div class="preview-header">
+            <span class="preview-title">Semantically related ADRs</span>
+          </div>
+          <div>
+            <div class="related-item">
+              <span class="related-id">ADR-002</span>
+              <span class="related-title">PostgreSQL + pgvector for search</span>
+              <div class="sim-bar-track"><div class="sim-bar-fill" style="width:72%; background:#639922;"></div></div>
+            </div>
+            <div class="related-item">
+              <span class="related-id">ADR-001</span>
+              <span class="related-title">Use Ash for all data access</span>
+              <div class="sim-bar-track"><div class="sim-bar-fill" style="width:58%; background:#BA7517;"></div></div>
+            </div>
+            <div class="related-item">
+              <span class="related-id">ADR-003</span>
+              <span class="related-title">Oban for background jobs</span>
+              <div class="sim-bar-track"><div class="sim-bar-fill" style="width:41%; background:#BA7517;"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="background: var(--blue-bg); border: 0.5px solid var(--blue-border); border-radius: var(--r-lg); padding: 14px 16px;">
+          <div style="font-size: 12px; font-weight: 500; color: var(--blue-text); margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="5.5" stroke="#185FA5" stroke-width="1.1"/><path d="M6.5 5.5v3.5M6.5 4v-.5" stroke="#185FA5" stroke-width="1.1" stroke-linecap="round"/></svg>
+            Agent visibility
+          </div>
+          <div style="font-size: 11px; color: var(--blue-text); line-height: 1.6; opacity: 0.85;">
+            Once submitted, this ADR will be embedded and available via semantic search. Agents querying about graph, performance, or Elixir internals will receive this decision in context.
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="footer-bar">
+      <div class="footer-left">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="5.5" stroke="#a8a29e" stroke-width="1.1"/><path d="M6.5 4v3.5l2 1.2" stroke="#a8a29e" stroke-width="1.1" stroke-linecap="round"/></svg>
+        Step 2 of 4 — Decision &amp; rationale
+      </div>
+      <div class="footer-right">
+        <button class="btn ghost">← Back</button>
+        <button class="btn">Save draft</button>
+        <button class="btn primary">Continue → Consequences</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

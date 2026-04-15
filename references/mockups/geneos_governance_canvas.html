@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>genieos — Governance Canvas</title>
+<style>
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+  --bg-page:      #f0efed;
+  --bg-primary:   #ffffff;
+  --bg-secondary: #f5f5f4;
+  --bg-canvas:    #f7f6f3;
+  --text-primary:   #1a1a18;
+  --text-secondary: #57534e;
+  --text-tertiary:  #a8a29e;
+  --border-subtle: rgba(15,14,12,0.09);
+  --border-mid:    rgba(15,14,12,0.18);
+  --border-strong: rgba(15,14,12,0.35);
+  --green-50:  #EAF3DE; --green-400: #639922; --green-600: #3B6D11; --green-800: #27500A;
+  --amber-50:  #FAEEDA; --amber-400: #BA7517; --amber-600: #854F0B; --amber-800: #633806;
+  --red-50:    #FCEBEB; --red-400:   #E24B4A; --red-600:   #A32D2D; --red-800:   #791F1F;
+  --blue-50:   #E6F1FB; --blue-600:  #185FA5; --blue-800:  #0C447C;
+  --r-md: 8px; --r-lg: 12px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--bg-page); font-family: var(--font-sans); font-size: 13px; color: var(--text-primary); overflow: hidden; }
+
+/* ── Shell ── */
+.shell { display: flex; height: 100vh; }
+
+/* ── Sidebar ── */
+.sidebar { width: 192px; flex-shrink: 0; background: var(--bg-primary); border-right: 0.5px solid var(--border-subtle); display: flex; flex-direction: column; }
+.sidebar-logo { padding: 18px 16px 16px; border-bottom: 0.5px solid var(--border-subtle); font-size: 15px; font-weight: 500; letter-spacing: -0.01em; }
+.sidebar-logo span { color: var(--text-secondary); font-weight: 400; }
+.nav-label { font-size: 11px; color: var(--text-tertiary); padding: 14px 16px 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+.nav-item { display: flex; align-items: center; gap: 8px; padding: 7px 16px; font-size: 13px; color: var(--text-secondary); cursor: default; position: relative; }
+.nav-item:hover { background: var(--bg-secondary); }
+.nav-item.active { color: var(--text-primary); background: var(--bg-secondary); font-weight: 500; }
+.nav-item.active::before { content: ''; position: absolute; left: 0; top: 4px; bottom: 4px; width: 2px; background: var(--text-primary); border-radius: 0 2px 2px 0; }
+.nav-icon { width: 14px; height: 14px; opacity: .5; flex-shrink: 0; }
+.nav-item.active .nav-icon { opacity: 1; }
+.nav-badge { width: 6px; height: 6px; border-radius: 50%; background: var(--amber-400); margin-left: auto; flex-shrink: 0; }
+.sidebar-footer { margin-top: auto; padding: 14px 16px; border-top: 0.5px solid var(--border-subtle); font-size: 11px; color: var(--text-tertiary); display: flex; flex-direction: column; gap: 4px; }
+.live-row { display: flex; align-items: center; gap: 6px; }
+.live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green-600); flex-shrink: 0; }
+
+/* ── Main ── */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+/* ── Topbar ── */
+.topbar { background: var(--bg-primary); border-bottom: 0.5px solid var(--border-subtle); padding: 0 20px; height: 48px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.breadcrumb { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.crumb { color: var(--text-tertiary); }
+.sep { color: var(--text-tertiary); font-size: 11px; }
+.current { color: var(--text-primary); font-weight: 500; }
+.topbar-right { display: flex; align-items: center; gap: 8px; }
+.btn { font-size: 12px; padding: 6px 12px; border-radius: var(--r-md); border: 0.5px solid var(--border-mid); background: transparent; color: var(--text-primary); cursor: default; font-family: var(--font-sans); }
+.btn:hover { background: var(--bg-secondary); }
+.btn.primary { background: var(--text-primary); color: var(--bg-primary); border-color: var(--text-primary); }
+.btn.ghost { border-color: transparent; color: var(--text-secondary); }
+
+/* ── Approval alert ── */
+.approval-bar { background: var(--blue-50); border-bottom: 0.5px solid var(--blue-600); padding: 8px 20px; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--blue-800); flex-shrink: 0; }
+.approval-icon { width: 16px; height: 16px; border-radius: 50%; background: var(--blue-600); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.approval-actions { margin-left: auto; display: flex; gap: 6px; }
+.approval-btn { font-size: 11px; padding: 3px 10px; border-radius: var(--r-md); cursor: default; font-family: var(--font-sans); }
+.approval-btn.approve { background: var(--green-600); color: white; border: none; }
+.approval-btn.reject { background: transparent; border: 0.5px solid var(--blue-600); color: var(--blue-800); }
+
+/* ── Canvas layout ── */
+.canvas-layout { flex: 1; display: flex; overflow: hidden; }
+
+/* ── Palette ── */
+.palette { width: 208px; flex-shrink: 0; background: var(--bg-primary); border-right: 0.5px solid var(--border-subtle); display: flex; flex-direction: column; overflow: hidden; }
+.palette-section { display: flex; flex-direction: column; flex: 1; overflow: hidden; min-height: 0; }
+.palette-header { padding: 12px 14px 8px; border-bottom: 0.5px solid var(--border-subtle); }
+.palette-title { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-tertiary); margin-bottom: 6px; }
+.palette-search { width: 100%; padding: 5px 8px; border: 0.5px solid var(--border-mid); border-radius: var(--r-md); font-size: 12px; color: var(--text-primary); background: var(--bg-secondary); font-family: var(--font-sans); outline: none; }
+.palette-list { overflow-y: auto; padding: 6px 8px; display: flex; flex-direction: column; gap: 4px; }
+.palette-divider { height: 0.5px; background: var(--border-subtle); margin: 4px 0; }
+
+.palette-node { padding: 8px 10px; border: 0.5px solid var(--border-subtle); border-radius: var(--r-md); background: var(--bg-primary); cursor: grab; transition: border-color .15s, background .15s; display: flex; flex-direction: column; gap: 3px; }
+.palette-node:hover { border-color: var(--border-mid); background: var(--bg-secondary); }
+.palette-node.on-canvas { opacity: 0.42; cursor: default; }
+.palette-node-id { font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary); }
+.palette-node-title { font-size: 11px; color: var(--text-primary); line-height: 1.3; }
+.palette-node-badge { display: inline-flex; font-size: 9px; padding: 1px 5px; border-radius: 99px; margin-top: 2px; align-self: flex-start; }
+.badge-accepted  { background: var(--green-50);  color: var(--green-800); }
+.badge-proposed  { background: var(--amber-50);  color: var(--amber-800); }
+.badge-certified { background: var(--green-50);  color: var(--green-800); }
+.badge-review    { background: var(--amber-50);  color: var(--amber-800); }
+.badge-destructive { background: var(--red-50);  color: var(--red-800); }
+
+/* ── Canvas area ── */
+.canvas-area { flex: 1; position: relative; background: var(--bg-canvas); overflow: hidden; }
+
+/* Dot grid background */
+.canvas-area::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image: radial-gradient(circle, rgba(15,14,12,0.13) 1px, transparent 1px);
+  background-size: 24px 24px;
+  pointer-events: none;
+}
+
+/* ── SVG canvas (edges) ── */
+.canvas-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+
+/* ── Canvas nodes ── */
+.canvas-nodes { position: absolute; inset: 0; }
+
+/* Decision node */
+.d-node {
+  position: absolute;
+  width: 200px;
+  background: var(--bg-primary);
+  border-radius: var(--r-lg);
+  border: 2px solid var(--green-600);
+  box-shadow: 0 1px 4px rgba(15,14,12,0.06);
+  user-select: none;
+}
+.d-node.proposed { border-color: var(--amber-600); }
+.d-node-header { padding: 8px 10px 0; display: flex; align-items: center; justify-content: space-between; }
+.d-node-id { font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary); }
+.d-node-lock { font-size: 9px; padding: 1px 5px; border-radius: 99px; background: var(--amber-50); color: var(--amber-800); display: flex; align-items: center; gap: 3px; }
+.d-node-body { padding: 4px 10px 10px; }
+.d-node-title { font-size: 12px; font-weight: 500; color: var(--text-primary); line-height: 1.35; }
+/* Output port — right edge */
+.port-out {
+  position: absolute;
+  right: -6px; top: 50%;
+  transform: translateY(-50%);
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--bg-primary);
+  border: 1.5px solid var(--green-600);
+}
+.d-node.proposed .port-out { border-color: var(--amber-600); }
+
+/* Skill node */
+.s-node {
+  position: absolute;
+  width: 240px;
+  background: var(--bg-primary);
+  border-radius: var(--r-lg);
+  border: 0.5px solid var(--border-mid);
+  box-shadow: 0 1px 4px rgba(15,14,12,0.06);
+  user-select: none;
+}
+.s-node.selected { border: 1.5px solid var(--text-primary); }
+.s-node-header { padding: 10px 12px 4px; display: flex; align-items: flex-start; gap: 6px; }
+.s-node-name { font-family: var(--font-mono); font-size: 12px; font-weight: 400; color: var(--text-primary); flex: 1; }
+.s-node-badges { display: flex; gap: 4px; flex-wrap: wrap; }
+.s-node-sub { padding: 0 12px 10px; display: flex; align-items: center; gap: 8px; }
+.s-node-version { font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary); }
+.progress-track { height: 3px; flex: 1; background: var(--border-subtle); border-radius: 2px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 2px; background: var(--green-400); }
+.progress-fill.warn { background: var(--amber-400); }
+.s-node-stat { font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary); }
+
+/* Governance port — top-left square */
+.port-gov {
+  position: absolute;
+  left: -6px; top: 14px;
+  width: 10px; height: 10px;
+  background: var(--bg-primary);
+  border: 1.5px solid var(--amber-600);
+  border-radius: 2px;
+}
+/* Output port */
+.s-port-out {
+  position: absolute;
+  right: -6px; top: 50%;
+  transform: translateY(-50%);
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--bg-primary);
+  border: 1.5px solid var(--border-mid);
+}
+/* Arg ports — left, below governance port */
+.port-arg {
+  position: absolute;
+  left: -6px;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-mid);
+  display: flex; align-items: center; justify-content: center;
+}
+.port-arg-label {
+  position: absolute;
+  left: 10px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ── Edge legend / midpoint icons ── */
+.edge-label {
+  position: absolute;
+  font-size: 10px;
+  font-family: var(--font-sans);
+  background: var(--bg-primary);
+  border: 0.5px solid var(--border-subtle);
+  border-radius: 99px;
+  padding: 2px 7px;
+  pointer-events: none;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+.edge-label.precondition { color: var(--amber-800); border-color: var(--amber-400); background: var(--amber-50); }
+.edge-label.constraint   { color: var(--text-secondary); border-color: var(--border-mid); }
+.edge-label.audit        { color: var(--blue-800); border-color: var(--blue-600); background: var(--blue-50); }
+.edge-label.approval     { color: var(--red-800); border-color: var(--red-400); background: var(--red-50); }
+
+/* ── Right inspector panel ── */
+.inspector { width: 272px; flex-shrink: 0; background: var(--bg-primary); border-left: 0.5px solid var(--border-subtle); display: flex; flex-direction: column; overflow: hidden; }
+.inspector-header { padding: 14px 16px 12px; border-bottom: 0.5px solid var(--border-subtle); }
+.inspector-title { font-size: 13px; font-weight: 500; margin-bottom: 2px; }
+.inspector-sub { font-size: 11px; color: var(--text-tertiary); }
+.inspector-body { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+
+.insp-section { display: flex; flex-direction: column; gap: 6px; }
+.insp-section-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-tertiary); font-weight: 500; }
+.insp-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; font-size: 12px; padding: 3px 0; }
+.insp-key { color: var(--text-secondary); flex-shrink: 0; }
+.insp-val { color: var(--text-primary); text-align: right; font-family: var(--font-mono); font-size: 11px; }
+.insp-val.mono { font-family: var(--font-mono); }
+.insp-divider { height: 0.5px; background: var(--border-subtle); }
+
+.edge-card { border: 0.5px solid var(--border-subtle); border-radius: var(--r-md); overflow: hidden; }
+.edge-card-header { padding: 8px 12px; display: flex; align-items: center; gap: 8px; border-bottom: 0.5px solid var(--border-subtle); }
+.edge-type-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.edge-card-title { font-size: 12px; font-weight: 500; }
+.edge-card-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.edge-meta-row { display: flex; justify-content: space-between; font-size: 11px; }
+.edge-meta-key { color: var(--text-tertiary); }
+.edge-meta-val { color: var(--text-primary); font-family: var(--font-mono); font-size: 10px; max-width: 140px; text-align: right; word-break: break-all; }
+.enforcement-toggle { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: var(--green-50); border-top: 0.5px solid var(--border-subtle); }
+.enforcement-label { font-size: 11px; color: var(--green-800); font-weight: 500; display: flex; align-items: center; gap: 5px; }
+.toggle-pill { width: 28px; height: 16px; background: var(--green-600); border-radius: 99px; position: relative; }
+.toggle-pill::after { content: ''; position: absolute; right: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: white; }
+.enforcement-toggle.inactive { background: var(--amber-50); }
+.enforcement-toggle.inactive .enforcement-label { color: var(--amber-800); }
+.enforcement-toggle.inactive .toggle-pill { background: var(--amber-400); }
+.enforcement-toggle.inactive .toggle-pill::after { right: auto; left: 2px; }
+
+/* ── Canvas toolbar (bottom) ── */
+.canvas-toolbar { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--bg-primary); border: 0.5px solid var(--border-mid); border-radius: 99px; padding: 6px 16px; display: flex; align-items: center; gap: 2px; box-shadow: 0 2px 8px rgba(15,14,12,0.08); }
+.tool-btn { padding: 5px 10px; border-radius: 99px; font-size: 11px; color: var(--text-secondary); cursor: default; display: flex; align-items: center; gap: 5px; border: none; background: transparent; font-family: var(--font-sans); }
+.tool-btn:hover { background: var(--bg-secondary); color: var(--text-primary); }
+.tool-btn.active { background: var(--bg-secondary); color: var(--text-primary); font-weight: 500; }
+.tool-divider { width: 0.5px; height: 20px; background: var(--border-subtle); margin: 0 4px; }
+
+/* ── Minimap ── */
+.minimap { position: absolute; bottom: 60px; right: 16px; width: 120px; height: 80px; background: var(--bg-primary); border: 0.5px solid var(--border-mid); border-radius: var(--r-md); overflow: hidden; }
+.minimap-inner { position: relative; width: 100%; height: 100%; }
+.minimap-viewport { position: absolute; border: 1px solid var(--blue-600); border-radius: 2px; background: rgba(24,95,165,0.06); }
+
+/* ── Zoom indicator ── */
+.zoom-indicator { position: absolute; bottom: 16px; right: 16px; background: var(--bg-primary); border: 0.5px solid var(--border-mid); border-radius: var(--r-md); padding: 4px 8px; font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary); }
+
+/* ── Pending enforcement badge on canvas ── */
+.pending-badge { position: absolute; top: -6px; right: -6px; background: var(--amber-400); color: white; font-size: 9px; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 500; border: 1.5px solid var(--bg-primary); }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">Gen<span>eos</span></div>
+    <div class="nav-label">Workspace</div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="9" y="1" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="1" y="9" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="9" y="9" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/></svg>
+      Overview
+    </div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.2"/><path d="M8 5v4l2.5 1.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      Decisions
+    </div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M8 1l2 4h4l-3 3 1 4-4-2-4 2 1-4-3-3h4z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+      Skills
+    </div>
+    <div class="nav-item active">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="4" cy="4" r="2.5" stroke="currentColor" stroke-width="1.2"/><circle cx="12" cy="4" r="2.5" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="12" r="2.5" stroke="currentColor" stroke-width="1.2"/><path d="M6.5 4h3M5.2 5.8l-1 4.4M10.8 5.8l1 4.4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      Graph
+      <span class="nav-badge" style="margin-left:auto;" title="1 pending-enforcement edge"></span>
+    </div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5" r="3" stroke="currentColor" stroke-width="1.2"/><path d="M2 14c0-3.314 2.686-5 6-5s6 1.686 6 5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      Agents
+    </div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M5 6h6M5 9h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      Audit log
+    </div>
+    <div class="nav-label" style="margin-top:8px">Settings</div>
+    <div class="nav-item">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="2.5" stroke="currentColor" stroke-width="1.2"/><path d="M8 1.5v1M8 13.5v1M1.5 8h1M13.5 8h1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      Settings
+    </div>
+    <div class="sidebar-footer">
+      <div class="live-row"><div class="live-dot"></div>4 agents active</div>
+      <div>v0.9.1 · MCP nominal</div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+
+    <!-- Topbar -->
+    <div class="topbar">
+      <div class="breadcrumb">
+        <span class="current">Governance canvas</span>
+        <span class="sep">·</span>
+        <span class="crumb" style="font-size:11px; font-family: var(--font-mono)">7 nodes · 5 edges</span>
+      </div>
+      <div class="topbar-right">
+        <button class="btn ghost">Export DSL</button>
+        <button class="btn">Fit view</button>
+        <button class="btn primary">Save</button>
+      </div>
+    </div>
+
+    <!-- Approval alert -->
+    <div class="approval-bar">
+      <div class="approval-icon">
+        <svg width="8" height="8" viewBox="0 0 8 8" fill="none"><circle cx="4" cy="3" r="1.5" fill="white"/><path d="M1 7.5c0-1.657 1.343-2.5 3-2.5s3 .843 3 2.5" stroke="white" stroke-width="1" stroke-linecap="round"/></svg>
+      </div>
+      <span><strong>Approval pending:</strong> agent-bb4c wants to execute <span style="font-family:var(--font-mono)">deploy_production</span> in production — governed by ADR-004 (PII Encryption)</span>
+      <div class="approval-actions">
+        <button class="approval-btn reject">Reject</button>
+        <button class="approval-btn approve">Approve</button>
+      </div>
+    </div>
+
+    <!-- Canvas layout -->
+    <div class="canvas-layout">
+
+      <!-- Left palette -->
+      <div class="palette">
+        <div class="palette-section" style="flex: 1.2;">
+          <div class="palette-header">
+            <div class="palette-title">Decisions</div>
+            <input class="palette-search" type="text" placeholder="Filter ADRs…" value="">
+          </div>
+          <div class="palette-list">
+            <div class="palette-node on-canvas">
+              <div class="palette-node-id">ADR-001</div>
+              <div class="palette-node-title">Use Ash for all data access</div>
+              <div class="palette-node-badge badge-accepted">accepted · locked</div>
+            </div>
+            <div class="palette-node on-canvas">
+              <div class="palette-node-id">ADR-002</div>
+              <div class="palette-node-title">PostgreSQL + pgvector</div>
+              <div class="palette-node-badge badge-accepted">accepted</div>
+            </div>
+            <div class="palette-node on-canvas">
+              <div class="palette-node-id">ADR-004</div>
+              <div class="palette-node-title">PII encryption at rest (AES-256)</div>
+              <div class="palette-node-badge badge-accepted">accepted · locked</div>
+            </div>
+            <div class="palette-node on-canvas">
+              <div class="palette-node-id">ADR-003</div>
+              <div class="palette-node-title">Oban for all background jobs</div>
+              <div class="palette-node-badge badge-accepted">accepted</div>
+            </div>
+            <div class="palette-node">
+              <div class="palette-node-id">ADR-005</div>
+              <div class="palette-node-title">AshGraphQL for dashboard layer</div>
+              <div class="palette-node-badge badge-proposed">proposed</div>
+            </div>
+            <div class="palette-node">
+              <div class="palette-node-id">ADR-008</div>
+              <div class="palette-node-title">Rust NIFs for graph traversal</div>
+              <div class="palette-node-badge badge-proposed">proposed</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="palette-divider"></div>
+
+        <div class="palette-section" style="flex: 1;">
+          <div class="palette-header">
+            <div class="palette-title">Skills</div>
+            <input class="palette-search" type="text" placeholder="Filter skills…" value="">
+          </div>
+          <div class="palette-list">
+            <div class="palette-node on-canvas">
+              <div class="palette-node-id">SKL-001</div>
+              <div class="palette-node-title">run_migrations</div>
+              <div class="palette-node-badge badge-certified">certified</div>
+            </div>
+            <div class="palette-node on-canvas">
+              <div class="palette-node-id">SKL-003</div>
+              <div class="palette-node-title">deploy_production</div>
+              <div style="display:flex; gap:4px; margin-top:2px;"><div class="palette-node-badge badge-certified">certified</div><div class="palette-node-badge badge-destructive">destructive</div></div>
+            </div>
+            <div class="palette-node on-canvas">
+              <div class="palette-node-id">SKL-005</div>
+              <div class="palette-node-title">semantic_search</div>
+              <div class="palette-node-badge badge-certified">certified</div>
+            </div>
+            <div class="palette-node">
+              <div class="palette-node-id">SKL-006</div>
+              <div class="palette-node-title">lint_codebase</div>
+              <div class="palette-node-badge badge-certified">certified</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Canvas area -->
+      <div class="canvas-area" id="canvas">
+
+        <!-- SVG edges layer -->
+        <svg class="canvas-svg" id="edges-svg">
+          <defs>
+            <!-- Amber arrowhead (precondition) -->
+            <marker id="arrow-amber" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L8,3 z" fill="#BA7517"/>
+            </marker>
+            <!-- Gray arrowhead (constraint) -->
+            <marker id="arrow-gray" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L8,3 z" fill="#a8a29e"/>
+            </marker>
+            <!-- Blue arrowhead (audit) -->
+            <marker id="arrow-blue" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L8,3 z" fill="#185FA5"/>
+            </marker>
+            <!-- Red arrowhead (approval) -->
+            <marker id="arrow-red" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L8,3 z" fill="#A32D2D"/>
+            </marker>
+            <!-- Amber arrowhead dashed (pending) -->
+            <marker id="arrow-amber-dim" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L8,3 z" fill="#BA7517" opacity="0.4"/>
+            </marker>
+          </defs>
+
+          <!-- Edge 1: ADR-001 → run_migrations (PRECONDITION: ash_context) -->
+          <path id="e1" d="" stroke="#BA7517" stroke-width="2" fill="none" marker-end="url(#arrow-amber)"/>
+
+          <!-- Edge 2: ADR-004 → deploy_production (APPROVAL: production) -->
+          <path id="e2a" d="" stroke="#A32D2D" stroke-width="2" fill="none" marker-end="url(#arrow-red)"/>
+          <path id="e2b" d="" stroke="#A32D2D" stroke-width="2" fill="none" opacity="0.35"/>
+
+          <!-- Edge 3: ADR-004 → deploy_production (PRECONDITION: encryption_key) -->
+          <path id="e3" d="" stroke="#BA7517" stroke-width="2" fill="none" marker-end="url(#arrow-amber)"/>
+
+          <!-- Edge 4: ADR-002 → semantic_search (AUDIT) -->
+          <path id="e4" d="" stroke="#185FA5" stroke-width="1.5" fill="none" stroke-dasharray="4 3" marker-end="url(#arrow-blue)"/>
+
+          <!-- Edge 5: ADR-003 → run_migrations (CONSTRAINT — pending, proposed ADR) -->
+          <path id="e5" d="" stroke="#BA7517" stroke-width="1.5" fill="none" stroke-dasharray="6 4" opacity="0.45" marker-end="url(#arrow-amber-dim)"/>
+        </svg>
+
+        <!-- Edge midpoint labels (positioned by JS) -->
+        <div class="edge-label precondition" id="lbl-e1">🔒 precondition</div>
+        <div class="edge-label approval"     id="lbl-e2">👤 approval</div>
+        <div class="edge-label precondition" id="lbl-e3">🔒 precondition</div>
+        <div class="edge-label audit"        id="lbl-e4">📋 audit</div>
+        <div class="edge-label constraint"   id="lbl-e5" style="opacity:0.55">◌ pending</div>
+
+        <!-- Canvas nodes -->
+        <div class="canvas-nodes" id="nodes">
+
+          <!-- ADR-001 node -->
+          <div class="d-node" id="n-adr001" style="left:60px; top:80px;">
+            <div class="d-node-header">
+              <span class="d-node-id">ADR-001</span>
+              <span class="d-node-lock">
+                <svg width="8" height="8" viewBox="0 0 8 8" fill="none"><rect x="1.5" y="3.5" width="5" height="4" rx="0.5" stroke="#854F0B" stroke-width="1"/><path d="M2.5 3.5V2.5a1.5 1.5 0 013 0v1" stroke="#854F0B" stroke-width="1"/></svg>
+                locked
+              </span>
+            </div>
+            <div class="d-node-body"><div class="d-node-title">Use Ash for all data access</div></div>
+            <div class="port-out"></div>
+          </div>
+
+          <!-- ADR-004 node -->
+          <div class="d-node" id="n-adr004" style="left:60px; top:240px;">
+            <div class="d-node-header">
+              <span class="d-node-id">ADR-004</span>
+              <span class="d-node-lock">
+                <svg width="8" height="8" viewBox="0 0 8 8" fill="none"><rect x="1.5" y="3.5" width="5" height="4" rx="0.5" stroke="#854F0B" stroke-width="1"/><path d="M2.5 3.5V2.5a1.5 1.5 0 013 0v1" stroke="#854F0B" stroke-width="1"/></svg>
+                locked
+              </span>
+            </div>
+            <div class="d-node-body"><div class="d-node-title">PII encryption at rest (AES-256)</div></div>
+            <div class="port-out"></div>
+          </div>
+
+          <!-- ADR-002 node -->
+          <div class="d-node" id="n-adr002" style="left:60px; top:420px;">
+            <div class="d-node-header">
+              <span class="d-node-id">ADR-002</span>
+            </div>
+            <div class="d-node-body"><div class="d-node-title">PostgreSQL + pgvector for semantic search</div></div>
+            <div class="port-out"></div>
+          </div>
+
+          <!-- ADR-003 node (proposed → pending enforcement) -->
+          <div class="d-node proposed" id="n-adr003" style="left:60px; top:530px;">
+            <div class="d-node-header">
+              <span class="d-node-id">ADR-003</span>
+              <span style="font-size:9px; padding:1px 5px; border-radius:99px; background:var(--amber-50); color:var(--amber-800);">proposed</span>
+            </div>
+            <div class="d-node-body"><div class="d-node-title">Oban for background jobs</div></div>
+            <div class="port-out"></div>
+            <div class="pending-badge">!</div>
+          </div>
+
+          <!-- SKL-001 run_migrations -->
+          <div class="s-node" id="n-skl001" style="left:380px; top:60px;">
+            <div class="port-gov" title="Governance port"></div>
+            <div class="port-arg" style="top:46px;">
+              <div class="port-arg-label">ash_context</div>
+            </div>
+            <div class="port-arg" style="top:62px;">
+              <div class="port-arg-label">migration_path</div>
+            </div>
+            <div class="s-node-header">
+              <span class="s-node-name">run_migrations</span>
+              <div class="s-node-badges">
+                <span class="palette-node-badge badge-certified">certified</span>
+                <span class="palette-node-badge" style="background:var(--bg-secondary); color:var(--text-tertiary);">v2.1</span>
+              </div>
+            </div>
+            <div class="s-node-sub">
+              <div class="progress-track"><div class="progress-fill" style="width:99%"></div></div>
+              <span class="s-node-stat">99.2% · 1.2k exec</span>
+            </div>
+            <div class="s-port-out"></div>
+          </div>
+
+          <!-- SKL-003 deploy_production (selected) -->
+          <div class="s-node selected" id="n-skl003" style="left:380px; top:230px;">
+            <div class="port-gov" title="Governance port"></div>
+            <div class="port-arg" style="top:46px;">
+              <div class="port-arg-label">encryption_key</div>
+            </div>
+            <div class="port-arg" style="top:62px;">
+              <div class="port-arg-label">environment</div>
+            </div>
+            <div class="port-arg" style="top:78px;">
+              <div class="port-arg-label">release_sha</div>
+            </div>
+            <div class="s-node-header">
+              <span class="s-node-name">deploy_production</span>
+              <div class="s-node-badges">
+                <span class="palette-node-badge badge-destructive">destructive</span>
+                <span class="palette-node-badge badge-certified">certified</span>
+              </div>
+            </div>
+            <div class="s-node-sub">
+              <div class="progress-track"><div class="progress-fill warn" style="width:97.7%"></div></div>
+              <span class="s-node-stat">97.7% · 44 exec</span>
+            </div>
+            <div class="s-port-out"></div>
+          </div>
+
+          <!-- SKL-005 semantic_search -->
+          <div class="s-node" id="n-skl005" style="left:380px; top:420px;">
+            <div class="port-gov" title="Governance port"></div>
+            <div class="port-arg" style="top:46px;">
+              <div class="port-arg-label">query</div>
+            </div>
+            <div class="port-arg" style="top:62px;">
+              <div class="port-arg-label">limit</div>
+            </div>
+            <div class="s-node-header">
+              <span class="s-node-name">semantic_search</span>
+              <div class="s-node-badges">
+                <span class="palette-node-badge badge-certified">certified</span>
+              </div>
+            </div>
+            <div class="s-node-sub">
+              <div class="progress-track"><div class="progress-fill" style="width:100%"></div></div>
+              <span class="s-node-stat">100% · 32.9k exec</span>
+            </div>
+            <div class="s-port-out"></div>
+          </div>
+
+        </div><!-- /canvas-nodes -->
+
+        <!-- Canvas toolbar (bottom center) -->
+        <div class="canvas-toolbar">
+          <button class="tool-btn">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="1" width="10" height="10" rx="1" stroke="currentColor" stroke-width="1.1"/><path d="M3 6h6M6 3v6" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+            Fit view
+          </button>
+          <div class="tool-divider"></div>
+          <button class="tool-btn">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="4.5" stroke="currentColor" stroke-width="1.1"/><path d="M3 6h6" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+            Zoom out
+          </button>
+          <button class="tool-btn">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="4.5" stroke="currentColor" stroke-width="1.1"/><path d="M3 6h6M6 3v6" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+            Zoom in
+          </button>
+          <div class="tool-divider"></div>
+          <button class="tool-btn">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M9 3L3 9M3 3l6 6" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+            Compensation
+          </button>
+          <div class="tool-divider"></div>
+          <button class="tool-btn active">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="1" width="10" height="10" rx="1" stroke="currentColor" stroke-width="1.1"/><rect x="7" y="7" width="3" height="3" rx="0.5" fill="currentColor" opacity="0.4"/></svg>
+            Minimap
+          </button>
+        </div>
+
+        <!-- Minimap -->
+        <div class="minimap">
+          <svg width="120" height="80" viewBox="0 0 120 80">
+            <!-- Minimap: tiny node representations -->
+            <rect x="8" y="8" width="18" height="10" rx="2" fill="none" stroke="#3B6D11" stroke-width="1"/>
+            <rect x="8" y="24" width="18" height="10" rx="2" fill="none" stroke="#3B6D11" stroke-width="1"/>
+            <rect x="8" y="40" width="18" height="10" rx="2" fill="none" stroke="#3B6D11" stroke-width="1"/>
+            <rect x="8" y="54" width="18" height="10" rx="2" fill="none" stroke="#BA7517" stroke-width="1" stroke-dasharray="2 1"/>
+            <rect x="38" y="6" width="22" height="10" rx="2" fill="none" stroke="#888" stroke-width="0.8"/>
+            <rect x="38" y="22" width="22" height="12" rx="2" fill="none" stroke="#1a1a18" stroke-width="1.2"/>
+            <rect x="38" y="40" width="22" height="10" rx="2" fill="none" stroke="#888" stroke-width="0.8"/>
+            <!-- Tiny edges -->
+            <line x1="26" y1="13" x2="38" y2="11" stroke="#BA7517" stroke-width="0.8"/>
+            <line x1="26" y1="29" x2="38" y2="28" stroke="#A32D2D" stroke-width="0.8"/>
+            <line x1="26" y1="29" x2="38" y2="28" stroke="#BA7517" stroke-width="0.8" transform="translate(0,2)"/>
+            <line x1="26" y1="45" x2="38" y2="45" stroke="#185FA5" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+            <line x1="26" y1="59" x2="38" y2="27" stroke="#BA7517" stroke-width="0.7" stroke-dasharray="2 2" opacity="0.4"/>
+            <!-- Viewport indicator -->
+            <rect class="minimap-viewport" x="2" y="2" width="72" height="76" rx="2"/>
+          </svg>
+        </div>
+
+        <!-- Zoom indicator -->
+        <div class="zoom-indicator">100%</div>
+
+      </div><!-- /canvas-area -->
+
+      <!-- Right inspector panel -->
+      <div class="inspector">
+        <div class="inspector-header">
+          <div class="inspector-title">deploy_production</div>
+          <div class="inspector-sub" style="font-family:var(--font-mono); font-size:10px;">SKL-003 · v3.0 · selected</div>
+        </div>
+        <div class="inspector-body">
+
+          <div class="insp-section">
+            <div class="insp-section-label">Skill</div>
+            <div class="insp-row"><span class="insp-key">Risk</span><span class="insp-val" style="font-family:var(--font-sans); color:var(--red-800);">destructive</span></div>
+            <div class="insp-row"><span class="insp-key">Status</span><span class="insp-val" style="font-family:var(--font-sans); color:var(--green-800);">certified</span></div>
+            <div class="insp-row"><span class="insp-key">Executions</span><span class="insp-val">44</span></div>
+            <div class="insp-row"><span class="insp-key">Success rate</span><span class="insp-val">97.7%</span></div>
+          </div>
+
+          <div class="insp-divider"></div>
+
+          <div class="insp-section">
+            <div class="insp-section-label">Governance edges (2)</div>
+
+            <!-- Edge card 1: Approval -->
+            <div class="edge-card">
+              <div class="edge-card-header">
+                <div class="edge-type-dot" style="background:var(--red-400);"></div>
+                <span class="edge-card-title">Approval</span>
+                <span style="margin-left:auto; font-size:10px; color:var(--text-tertiary);">ADR-004</span>
+              </div>
+              <div class="edge-card-body">
+                <div class="edge-meta-row"><span class="edge-meta-key">Trigger</span><span class="edge-meta-val">environment = production</span></div>
+                <div class="edge-meta-row"><span class="edge-meta-key">Approver roles</span><span class="edge-meta-val">senior-architect, devops</span></div>
+                <div class="edge-meta-row"><span class="edge-meta-key">Timeout</span><span class="edge-meta-val">10 min</span></div>
+              </div>
+              <div class="enforcement-toggle">
+                <span class="enforcement-label">
+                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="#27500A" stroke-width="1"/><path d="M3 5l1.5 1.5L7 3.5" stroke="#27500A" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  Enforcement active
+                </span>
+                <div class="toggle-pill"></div>
+              </div>
+            </div>
+
+            <!-- Edge card 2: Precondition -->
+            <div class="edge-card">
+              <div class="edge-card-header">
+                <div class="edge-type-dot" style="background:var(--amber-400);"></div>
+                <span class="edge-card-title">Precondition</span>
+                <span style="margin-left:auto; font-size:10px; color:var(--text-tertiary);">ADR-004</span>
+              </div>
+              <div class="edge-card-body">
+                <div class="edge-meta-row"><span class="edge-meta-key">Argument</span><span class="edge-meta-val">encryption_key</span></div>
+                <div class="edge-meta-row"><span class="edge-meta-key">Type</span><span class="edge-meta-val">string</span></div>
+                <div class="edge-meta-row"><span class="edge-meta-key">Validation</span><span class="edge-meta-val">String.length(v) == 64</span></div>
+              </div>
+              <div class="enforcement-toggle">
+                <span class="enforcement-label">
+                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="#27500A" stroke-width="1"/><path d="M3 5l1.5 1.5L7 3.5" stroke="#27500A" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  Enforcement active
+                </span>
+                <div class="toggle-pill"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="insp-divider"></div>
+
+          <div class="insp-section">
+            <div class="insp-section-label">Pending edges (1)</div>
+            <div class="edge-card" style="opacity:0.65;">
+              <div class="edge-card-header">
+                <div class="edge-type-dot" style="background:var(--amber-400); opacity:0.5;"></div>
+                <span class="edge-card-title" style="color:var(--text-secondary);">Constraint</span>
+                <span style="margin-left:auto; font-size:10px; color:var(--text-tertiary);">ADR-003</span>
+              </div>
+              <div class="edge-card-body">
+                <div class="edge-meta-row"><span class="edge-meta-key">Module</span><span class="edge-meta-val">genieos.Assertions.Oban</span></div>
+                <div class="edge-meta-row"><span class="edge-meta-key">Function</span><span class="edge-meta-val">assert_job_queued</span></div>
+              </div>
+              <div class="enforcement-toggle inactive">
+                <span class="enforcement-label">
+                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="#854F0B" stroke-width="1"/><path d="M5 3v3M5 7.5v.5" stroke="#854F0B" stroke-width="1" stroke-linecap="round"/></svg>
+                  Pending — ADR-003 proposed
+                </span>
+                <div class="toggle-pill"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="insp-divider"></div>
+
+          <div class="insp-section">
+            <div class="insp-section-label">Add governance edge</div>
+            <button class="btn" style="width:100%; justify-content:center; font-size:12px; display:flex; align-items:center; gap:6px;">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+              Connect a Decision…
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+    </div><!-- /canvas-layout -->
+  </div><!-- /main -->
+</div><!-- /shell -->
+
+<script>
+function getNodeCenter(el) {
+  return {
+    x: el.offsetLeft + el.offsetWidth / 2,
+    y: el.offsetTop + el.offsetHeight / 2,
+    left: el.offsetLeft,
+    right: el.offsetLeft + el.offsetWidth,
+    top: el.offsetTop,
+    bottom: el.offsetTop + el.offsetHeight,
+    w: el.offsetWidth,
+    h: el.offsetHeight,
+  };
+}
+
+function cubicBezier(x1, y1, x2, y2) {
+  const dx = Math.abs(x2 - x1) * 0.5;
+  return `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`;
+}
+
+function positionLabel(el, x, y) {
+  el.style.left = x + 'px';
+  el.style.top  = y + 'px';
+}
+
+function drawEdges() {
+  const canvas = document.getElementById('canvas');
+  const nodesContainer = document.getElementById('nodes');
+
+  const adr001 = document.getElementById('n-adr001');
+  const adr002 = document.getElementById('n-adr002');
+  const adr003 = document.getElementById('n-adr003');
+  const adr004 = document.getElementById('n-adr004');
+  const skl001 = document.getElementById('n-skl001');
+  const skl003 = document.getElementById('n-skl003');
+  const skl005 = document.getElementById('n-skl005');
+
+  if (!adr001 || !skl001) return;
+
+  const a1 = getNodeCenter(adr001);
+  const a2 = getNodeCenter(adr002);
+  const a3 = getNodeCenter(adr003);
+  const a4 = getNodeCenter(adr004);
+  const s1 = getNodeCenter(skl001);
+  const s3 = getNodeCenter(skl003);
+  const s5 = getNodeCenter(skl005);
+
+  // Edge 1: ADR-001 right port → SKL-001 gov port (top-left)
+  const e1x1 = a1.right;
+  const e1y1 = a1.y;
+  const e1x2 = s1.left - 2;
+  const e1y2 = s1.top + 14;
+  document.getElementById('e1').setAttribute('d', cubicBezier(e1x1, e1y1, e1x2, e1y2));
+  positionLabel(document.getElementById('lbl-e1'), (e1x1 + e1x2) / 2, (e1y1 + e1y2) / 2);
+
+  // Edge 2a: ADR-004 right port → SKL-003 gov port (top-left) [APPROVAL double line offset +2]
+  const e2x1 = a4.right;
+  const e2y1 = a4.y - 4;
+  const e2x2 = s3.left - 2;
+  const e2y2 = s3.top + 14;
+  document.getElementById('e2a').setAttribute('d', cubicBezier(e2x1, e2y1, e2x2, e2y2));
+  document.getElementById('e2b').setAttribute('d', cubicBezier(e2x1 + 0, e2y1 + 4, e2x2, e2y2 + 4));
+  positionLabel(document.getElementById('lbl-e2'), (e2x1 + e2x2) / 2, (e2y1 + e2y2) / 2 - 18);
+
+  // Edge 3: ADR-004 right port → SKL-003 gov port (PRECONDITION, slightly offset)
+  const e3x1 = a4.right;
+  const e3y1 = a4.y + 6;
+  const e3x2 = s3.left - 2;
+  const e3y2 = s3.top + 46;
+  document.getElementById('e3').setAttribute('d', cubicBezier(e3x1, e3y1, e3x2, e3y2));
+  positionLabel(document.getElementById('lbl-e3'), (e3x1 + e3x2) / 2 + 20, (e3y1 + e3y2) / 2 + 16);
+
+  // Edge 4: ADR-002 right port → SKL-005 gov port [AUDIT dashed blue]
+  const e4x1 = a2.right;
+  const e4y1 = a2.y;
+  const e4x2 = s5.left - 2;
+  const e4y2 = s5.top + 14;
+  document.getElementById('e4').setAttribute('d', cubicBezier(e4x1, e4y1, e4x2, e4y2));
+  positionLabel(document.getElementById('lbl-e4'), (e4x1 + e4x2) / 2, (e4y1 + e4y2) / 2);
+
+  // Edge 5: ADR-003 right port → SKL-001 gov port [CONSTRAINT dashed, pending]
+  const e5x1 = a3.right;
+  const e5y1 = a3.y;
+  const e5x2 = s1.left - 2;
+  const e5y2 = s1.top + 28;
+  document.getElementById('e5').setAttribute('d', cubicBezier(e5x1, e5y1, e5x2, e5y2));
+  positionLabel(document.getElementById('lbl-e5'), (e5x1 + e5x2) / 2 - 10, (e5y1 + e5y2) / 2 + 30);
+}
+
+// Draw after layout
+requestAnimationFrame(() => {
+  setTimeout(drawEdges, 60);
+});
+
+window.addEventListener('resize', drawEdges);
+</script>
+</body>
+</html>

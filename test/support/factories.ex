@@ -1,0 +1,41 @@
+defmodule Genieos.Test.Factories do
+  @moduledoc "Test factory helpers for seeding data without going through authorization."
+
+  @senior %{id: "factory-senior", role: :senior_architect}
+
+  # ── Helpers ───────────────────────────────────────────────────────────────
+
+  def valid_adr_attrs(overrides \\ %{}) do
+    Map.merge(
+      %{
+        title: "Use Ash for all data access",
+        decision_statement: "We will use Ash Framework for all data access.",
+        rationale: "Ash provides a consistent, policy-enforced data layer.",
+        author: "test-factory"
+      },
+      overrides
+    )
+  end
+
+  # ── ADR factories ──────────────────────────────────────────────────────────
+
+  def seed_proposed_adr!(title, opts \\ []) do
+    attrs =
+      valid_adr_attrs(%{
+        title: title,
+        locked: Keyword.get(opts, :locked, false)
+      })
+
+    Genieos.Decisions.create_adr!(attrs, authorize?: false)
+  end
+
+  def seed_accepted_adr!(title, opts \\ []) do
+    adr = seed_proposed_adr!(title, opts)
+    {:ok, accepted} = Genieos.Decisions.accept_adr(adr, actor: @senior)
+    Genieos.Decisions.get_adr!(accepted.id, authorize?: false)
+  end
+
+  def seed_locked_adr!(title) do
+    seed_accepted_adr!(title, locked: true)
+  end
+end
