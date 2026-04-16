@@ -75,6 +75,7 @@ defmodule GenieosWeb.Router do
     pipe_through :browser
 
     get "/", PageController, :home
+    get "/home", PageController, :home
     auth_routes AuthController, Genieos.Accounts.User, path: "/auth"
     sign_out_route AuthController
 
