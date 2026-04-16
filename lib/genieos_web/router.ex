@@ -36,12 +36,17 @@ defmodule GenieosWeb.Router do
   scope "/", GenieosWeb do
     pipe_through :browser
 
-    ash_authentication_live_session :authenticated_routes do
+    ash_authentication_live_session :authenticated_routes,
+      layout: {GenieosWeb.Layouts, :app} do
       live "/", OverviewLive, :index
+
+      live "/decisions", DecisionsLive.Index, :index
+      live "/decisions/new", DecisionsLive.New, :new
+      live "/decisions/:id", DecisionsLive.Show, :show
+      live "/decisions/:id/edit", DecisionsLive.Edit, :edit
     end
 
     # Placeholder routes for later slices — redirect to overview until implemented
-    get "/decisions", PageController, :redirect_home
     get "/skills", PageController, :redirect_home
     get "/agents", PageController, :redirect_home
     get "/audit", PageController, :redirect_home

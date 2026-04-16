@@ -15,7 +15,11 @@ defmodule GenieosWeb.OverviewLive do
       Phoenix.PubSub.subscribe(Genieos.PubSub, "approvals:new")
     end
 
-    {:ok, socket |> assign_page_data() |> assign(:active_filter, "all")}
+    {:ok,
+     socket
+     |> assign_page_data()
+     |> assign(:active_filter, "all")
+     |> assign(:current_scope, %{page: :overview})}
   end
 
   @impl true
@@ -74,7 +78,13 @@ defmodule GenieosWeb.OverviewLive do
     offset = socket.assigns.audit_offset + @audit_page_size
     more = Genieos.Audit.list_recent(@audit_page_size, offset)
     updated = socket.assigns.audit_entries ++ more
-    {:noreply, assign(socket, audit_entries: updated, audit_offset: offset, audit_has_more: length(more) == @audit_page_size)}
+
+    {:noreply,
+     assign(socket,
+       audit_entries: updated,
+       audit_offset: offset,
+       audit_has_more: length(more) == @audit_page_size
+     )}
   end
 
   # ── Render ────────────────────────────────────────────────────────────
@@ -109,7 +119,9 @@ defmodule GenieosWeb.OverviewLive do
         <div class="g-stat-card">
           <div class="g-stat-label">Certified skills</div>
           <div class="g-stat-value">{@stats.certified_skills}</div>
-          <div class="g-stat-sub">{@stats.pending_skills} pending · {@stats.review_skills} in review</div>
+          <div class="g-stat-sub">
+            {@stats.pending_skills} pending · {@stats.review_skills} in review
+          </div>
         </div>
         <div class="g-stat-card">
           <div class="g-stat-label">Compliance rate</div>
@@ -127,7 +139,12 @@ defmodule GenieosWeb.OverviewLive do
             <span class="g-panel-count">{length(@all_adrs)} records</span>
           </div>
           <.g_filter_pills
-            options={[{"All", "all"}, {"Accepted", "accepted"}, {"Proposed", "proposed"}, {"Deprecated", "deprecated"}]}
+            options={[
+              {"All", "all"},
+              {"Accepted", "accepted"},
+              {"Proposed", "proposed"},
+              {"Deprecated", "deprecated"}
+            ]}
             selected={@active_filter}
           />
           <div>
@@ -153,10 +170,13 @@ defmodule GenieosWeb.OverviewLive do
           <div>
             <div :for={agent <- @agents} class="g-agent-row">
               <.g_status_dot status={agent.status} />
-              <span class="g-agent-id">{String.slice(agent.external_id, 0, 12)}</span>
+              <span class="g-agent-id">{String.slice(agent.external_id, 0, 16)}</span>
               <span class="g-agent-role">{humanize_role(agent.role)}</span>
               <div class="g-compliance-wrap">
-                <.g_progress_bar value={trunc(agent.compliance_rate || 0)} warn={agent.compliance_rate < 90} />
+                <.g_progress_bar
+                  value={trunc(agent.compliance_rate || 0)}
+                  warn={agent.compliance_rate < 90}
+                />
                 <span class="g-compliance-label">{format_compliance(agent.compliance_rate)}%</span>
               </div>
               <span class="g-agent-last">{agent_last_seen(agent)}</span>
@@ -193,7 +213,8 @@ defmodule GenieosWeb.OverviewLive do
               />
               <span class="g-skill-stat">
                 {if skill.executions > 0,
-                  do: "#{format_number(skill.executions)} exec · #{format_compliance(skill.success_rate)}%",
+                  do:
+                    "#{format_number(skill.executions)} exec · #{format_compliance(skill.success_rate)}%",
                   else: "Not yet deployed"}
               </span>
             </div>
@@ -212,20 +233,33 @@ defmodule GenieosWeb.OverviewLive do
         <table class="g-audit-table">
           <thead>
             <tr>
-              <th>Time</th><th>Agent</th><th>Action</th><th>Target</th><th>Outcome</th><th>Latency</th>
+              <th>Time</th>
+              <th>Agent</th>
+              <th>Action</th>
+              <th>Target</th>
+              <th>Outcome</th>
+              <th>Latency</th>
             </tr>
           </thead>
           <tbody>
             <tr :for={entry <- @audit_entries}>
               <td class="g-audit-mono">{format_time(entry.inserted_at)}</td>
-              <td class="g-audit-agent">{entry.agent_id && String.slice(entry.agent_id, 0, 12) || "—"}</td>
+              <td class="g-audit-agent">
+                {(entry.agent_id && String.slice(entry.agent_id, 0, 12)) || "—"}
+              </td>
               <td>{humanize_action(entry.action)}</td>
-              <td class="g-audit-mono">{entry.target_id && String.slice(entry.target_id, 0, 12) || "—"}</td>
+              <td class="g-audit-mono">
+                {(entry.target_id && String.slice(entry.target_id, 0, 12)) || "—"}
+              </td>
               <td class={["g-outcome-#{entry.outcome}"]}>{humanize_outcome(entry.outcome)}</td>
-              <td class="g-audit-mono">{if entry.latency_ms, do: "#{entry.latency_ms}ms", else: "—"}</td>
+              <td class="g-audit-mono">
+                {if entry.latency_ms, do: "#{entry.latency_ms}ms", else: "—"}
+              </td>
             </tr>
             <tr :if={@audit_entries == []}>
-              <td colspan="6" style="text-align:center; color:var(--g-text-tertiary);">No audit entries yet.</td>
+              <td colspan="6" style="text-align:center; color:var(--g-text-tertiary);">
+                No audit entries yet.
+              </td>
             </tr>
           </tbody>
         </table>
@@ -425,8 +459,15 @@ defmodule GenieosWeb.OverviewLive do
     _total_rows = div(total - 1, 3)
 
     styles = []
-    styles = if col < 2, do: ["border-right: 0.5px solid var(--g-border-tertiary)" | styles], else: styles
-    styles = if row > 0, do: ["border-top: 0.5px solid var(--g-border-tertiary)" | styles], else: styles
+
+    styles =
+      if col < 2,
+        do: ["border-right: 0.5px solid var(--g-border-tertiary)" | styles],
+        else: styles
+
+    styles =
+      if row > 0, do: ["border-top: 0.5px solid var(--g-border-tertiary)" | styles], else: styles
+
     Enum.join(styles, "; ")
   end
 end

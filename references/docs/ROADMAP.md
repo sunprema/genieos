@@ -280,23 +280,23 @@
 > Goal: the application shell and overview dashboard are functional and connected
 > to real data via LiveView subscriptions.
 
-- [ ] Set up Phoenix LiveView with a `genieosWeb.LiveHelpers` module for shared assigns (current agent, role, etc.)
-- [ ] Implement `genieosWeb.Layouts.App` — renders the sidebar with all nav items per DESIGN.md §4.2. The sidebar is a `LiveComponent` so it can show the amber nav badge on the Graph item (when `pending_enforcement` edges exist) and update the live agent count without a full page reload
-- [ ] Implement `genieosWeb.Components.Badge` function component — status, risk, and certification badges per DESIGN.md §5.3
-- [ ] Implement `genieosWeb.Components.ProgressBar` function component — 3px progress bar per §5.5, accepts `value` (0–100) and optional `warn` boolean
-- [ ] Implement `genieosWeb.Components.FilterPills` function component — accepts `options` list and `selected` value, emits `phx-click` events
-- [ ] Implement `genieosWeb.Components.StatusDot` function component — 6px dot in green/gray/red per §5.4
-- [ ] Implement `genieosWeb.Components.ConflictBar` function component — the red alert bar per §4.4, accepts `conflicts` list and `dismiss` event
-- [ ] Implement `genieosWeb.Components.ApprovalBar` function component — the blue approval alert bar, accepts `requests` list, Approve/Reject buttons emit `phx-click`. Subscribes the parent LiveView to `"approvals:new"` PubSub
-- [ ] Implement `genieosWeb.OverviewLive` at route `/`:
+- [x] Set up Phoenix LiveView with a `genieosWeb.LiveHelpers` module for shared assigns (current agent, role, etc.)
+- [x] Implement `genieosWeb.Layouts.App` — renders the sidebar with all nav items per DESIGN.md §4.2. The sidebar is a `LiveComponent` so it can show the amber nav badge on the Graph item (when `pending_enforcement` edges exist) and update the live agent count without a full page reload
+- [x] Implement `genieosWeb.Components.Badge` function component — status, risk, and certification badges per DESIGN.md §5.3
+- [x] Implement `genieosWeb.Components.ProgressBar` function component — 3px progress bar per §5.5, accepts `value` (0–100) and optional `warn` boolean
+- [x] Implement `genieosWeb.Components.FilterPills` function component — accepts `options` list and `selected` value, emits `phx-click` events
+- [x] Implement `genieosWeb.Components.StatusDot` function component — 6px dot in green/gray/red per §5.4
+- [x] Implement `genieosWeb.Components.ConflictBar` function component — the red alert bar per §4.4, accepts `conflicts` list and `dismiss` event
+- [x] Implement `genieosWeb.Components.ApprovalBar` function component — the blue approval alert bar, accepts `requests` list, Approve/Reject buttons emit `phx-click`. Subscribes the parent LiveView to `"approvals:new"` PubSub
+- [x] Implement `genieosWeb.OverviewLive` at route `/`:
   - 4 stat cards: active agents, accepted ADRs, certified skills, compliance rate
   - Conflict alert bar — visible when `semantic_search` detects a proposed ADR with similarity > 0.82 against a locked ADR, or when any agent's last rejection was < 1 hour ago. Dismissed per-session via `socket.assigns.conflict_dismissed`
   - Decision registry panel with filter pills — filter applied in-memory on the LiveView assign, no server round-trip
   - Agent roster panel with live status dots
   - Skill library 3-column grid
   - Audit log panel — 10 most recent entries; "Load more" loads the next 10 (not infinite scroll)
-- [ ] Subscribe `OverviewLive` to PubSub topics: `"adrs:changed"`, `"skills:changed"`, `"agents:changed"`, `"audit:new"` — update assigns via `handle_info` without full remount
-- [ ] Write LiveView tests using `Phoenix.LiveViewTest`: assert all 4 stat cards render, filter pills update the list, "Load more" appends entries
+- [x] Subscribe `OverviewLive` to PubSub topics: `"adrs:changed"`, `"skills:changed"`, `"agents:changed"`, `"audit:new"` — update assigns via `handle_info` without full remount
+- [x] Write LiveView tests using `Phoenix.LiveViewTest`: assert all 4 stat cards render, filter pills update the list, "Load more" appends entries
 
 ---
 
@@ -305,17 +305,17 @@
 > Goal: full CRUD for ADRs through the UI, including the 4-step New ADR form
 > with live conflict checking and live preview.
 
-- [ ] Implement `genieosWeb.DecisionsLive.Index` at `/decisions` — full list with filter row (All / Accepted / Proposed / Deprecated). Click-to-navigate to show page
-- [ ] Implement `genieosWeb.DecisionsLive.Show` at `/decisions/:id`:
+- [x] Implement `genieosWeb.DecisionsLive.Index` at `/decisions` — full list with filter row (All / Accepted / Proposed / Deprecated). Click-to-navigate to show page
+- [x] Implement `genieosWeb.DecisionsLive.Show` at `/decisions/:id`:
   - Full ADR record display
   - Status lifecycle action buttons (Accept, Deprecate, Supersede) with role-based visibility
   - Supersede: inline form with searchable ADR select input
   - "Governed skills" section — calls `genieos.Graph.get_outbound_edges_for_decision/1` and renders the `ImpactGraph` component (built in Slice 11)
   - For V1 this section renders "Graph view coming in v2" if Slice 11 is not yet complete
-- [ ] Implement `genieosWeb.Components.TagInput` — tag pill input per DESIGN.md §5.7. Accepts tags as a list assign; `phx-keyup` on Enter to add; `phx-click` on × to remove
-- [ ] Implement `genieosWeb.Components.ConflictChecker` — the amber conflict box per §5.9. Accepts `conflicts` list (each item has `adr_id`, `adr_title`, `similarity_score`)
-- [ ] Implement `genieosWeb.Components.ADRPreview` — read-only ADR card preview, identical to the agent's JSON view, rendered in the right column of the form
-- [ ] Implement `genieosWeb.DecisionsLive.New` at `/decisions/new` — 4-step LiveView form:
+- [x] Implement `genieosWeb.Components.TagInput` — tag pill input per DESIGN.md §5.7. Accepts tags as a list assign; `phx-keyup` on Enter to add; `phx-click` on × to remove
+- [x] Implement `genieosWeb.Components.ConflictChecker` — the amber conflict box per §5.9. Accepts `conflicts` list (each item has `adr_id`, `adr_title`, `similarity_score`)
+- [x] Implement `genieosWeb.Components.ADRPreview` — read-only ADR card preview, identical to the agent's JSON view, rendered in the right column of the form
+- [x] Implement `genieosWeb.DecisionsLive.New` at `/decisions/new` — 4-step LiveView form:
   - `socket.assigns.step` controls which step is visible (1–4)
   - **Step 1:** title, status (select), module, tags (`TagInput` component)
   - **Step 2:** decision_statement, rationale, alternatives_considered. Debounced conflict check: on `phx-change` with 500ms `phx-debounce`, call `conflict_check` and update `socket.assigns.conflicts`. Show `ConflictChecker` component
@@ -323,8 +323,8 @@
   - **Step 4:** read-only summary of all fields, `ADRPreview` component, "Submit for review" button (creates as `proposed`), "Accept immediately" button (visible only for `senior-architect`/`devops`)
   - "Save draft" stores form state in `socket.assigns.draft`. If user navigates away with unsaved draft, show a recoverable "You have a draft" banner on return
   - Back/Continue navigation validates required fields before advancing; shows inline errors on Continue if fields are missing
-- [ ] Implement `genieosWeb.DecisionsLive.Edit` at `/decisions/:id/edit` — same 4-step form pre-populated. Locked ADRs show a red banner: "This ADR is locked. Editing will affect runtime enforcement." with a required acknowledgement checkbox before form fields become editable
-- [ ] Write LiveView tests: step navigation, conflict checker debounce trigger, locked ADR edit acknowledgement, form submission creating an ADR record
+- [x] Implement `genieosWeb.DecisionsLive.Edit` at `/decisions/:id/edit` — same 4-step form pre-populated. Locked ADRs show a red banner: "This ADR is locked. Editing will affect runtime enforcement." with a required acknowledgement checkbox before form fields become editable
+- [x] Write LiveView tests: step navigation, conflict checker debounce trigger, locked ADR edit acknowledgement, form submission creating an ADR record
 
 ---
 

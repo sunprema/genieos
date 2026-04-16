@@ -648,13 +648,146 @@ defmodule GenieosWeb.CoreComponents do
     ~H"""
     <div :if={@requests != []} class="g-approval-bar">
       <svg style="width:14px;height:14px;flex-shrink:0" viewBox="0 0 16 16" fill="none">
-        <circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.2"/>
-        <path d="M8 5v3.5h2.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+        <circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.2" />
+        <path d="M8 5v3.5h2.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
       </svg>
       <span>
-        <strong>{length(@requests)} approval(s) pending</strong> — skill execution suspended awaiting review.
+        <strong>{length(@requests)} approval(s) pending</strong>
+        — skill execution suspended awaiting review.
       </span>
     </div>
     """
   end
+
+  @doc """
+  Renders a tag input widget. Shows existing tags as removable pills and
+  a ghost text input for adding new ones.
+
+  ## Attributes
+
+  - `tags` — list of string tags currently applied
+  - `add_event` — the phx-submit event name for adding a tag (default: "add_tag")
+  - `remove_event` — the phx-click event name for removing a tag (default: "remove_tag")
+  """
+  attr :tags, :list, default: []
+  attr :add_event, :string, default: "add_tag"
+  attr :remove_event, :string, default: "remove_tag"
+
+  def g_tag_input(assigns) do
+    ~H"""
+    <div class="g-tag-input-wrap">
+      <span :for={tag <- @tags} class="g-tag-pill">
+        {tag}
+        <button type="button" class="g-tag-remove" phx-click={@remove_event} phx-value-tag={tag}>
+          ×
+        </button>
+      </span>
+      <input
+        type="text"
+        name="tag_input"
+        id="tag-ghost-input"
+        class="g-tag-ghost-input"
+        placeholder="Add tag…"
+        autocomplete="off"
+        phx-keydown={@add_event}
+        phx-key="Enter"
+        value=""
+      />
+    </div>
+    """
+  end
+
+  @doc """
+  Renders an inline conflict checker result box. Shows a list of similar
+  existing ADRs when the title/decision text matches something already stored.
+
+  ## Attributes
+
+  - `conflicts` — list of maps with keys: `:id`, `:title`, `:similarity_score`
+  """
+  attr :conflicts, :list, default: []
+
+  def g_conflict_checker(assigns) do
+    ~H"""
+    <div :if={@conflicts != []} class="g-conflict-checker">
+      <div style="font-size:12px;font-weight:600;margin-bottom:8px;color:var(--g-warning,#b45309);">
+        Potential conflict with existing decisions
+      </div>
+      <div :for={c <- @conflicts} class="g-conflict-item">
+        <span class="g-conflict-cid">{adr_short_id(c)}</span>
+        <span class="g-conflict-desc">{c[:title] || c["title"]}</span>
+        <span class="g-conflict-sim">
+          {format_similarity(c[:similarity_score] || c["similarity_score"])}
+        </span>
+      </div>
+    </div>
+    """
+  end
+
+  @doc """
+  Renders a live preview card for an ADR being drafted in the multi-step form.
+
+  ## Attributes
+
+  - `params` — map of string-keyed form params
+  """
+  attr :params, :map, default: %{}
+
+  def g_adr_preview(assigns) do
+    ~H"""
+    <div class="g-preview-card">
+      <div class="g-preview-header">
+        <span class="g-preview-label">Preview</span>
+        <span :if={@params["status"]} class={"g-badge g-badge-#{@params["status"] || "proposed"}"}>
+          {@params["status"] || "proposed"}
+        </span>
+      </div>
+      <div class="g-preview-body">
+        <div class="g-preview-title">
+          {if @params["title"] && @params["title"] != "",
+            do: @params["title"],
+            else: "Untitled decision"}
+        </div>
+        <div :if={@params["module"] && @params["module"] != ""} class="g-preview-meta-row">
+          <span class="g-preview-meta-label">Module</span>
+          <span>{@params["module"]}</span>
+        </div>
+        <div :if={@params["author"] && @params["author"] != ""} class="g-preview-meta-row">
+          <span class="g-preview-meta-label">Author</span>
+          <span>{@params["author"]}</span>
+        </div>
+        <div
+          :if={@params["decision_statement"] && @params["decision_statement"] != ""}
+          class="g-preview-section"
+        >
+          <div class="g-preview-section-label">Decision</div>
+          <div class="g-preview-section-body">{@params["decision_statement"]}</div>
+        </div>
+        <div
+          :if={@params["rationale"] && @params["rationale"] != ""}
+          class="g-preview-section"
+        >
+          <div class="g-preview-section-label">Rationale</div>
+          <div class="g-preview-section-body">{@params["rationale"]}</div>
+        </div>
+      </div>
+    </div>
+    """
+  end
+
+  # --- private helpers for components above ---
+
+  defp adr_short_id(c) do
+    id = c[:id] || c["id"] || ""
+    "ADR-#{String.slice(id, 0, 4) |> String.upcase()}"
+  end
+
+  defp format_similarity(nil), do: ""
+
+  defp format_similarity(score) when is_float(score) do
+    pct = round(score * 100)
+    "#{pct}% match"
+  end
+
+  defp format_similarity(score), do: "#{score}"
 end

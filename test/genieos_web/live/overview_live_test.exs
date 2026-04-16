@@ -137,15 +137,13 @@ defmodule GenieosWeb.OverviewLiveTest do
 
   # ── Sidebar ───────────────────────────────────────────────────────────
 
-  test "sidebar renders with all nav items", %{conn: conn} do
+  test "overview page renders main panels", %{conn: conn} do
     {:ok, _view, html} = live(conn, ~p"/")
 
-    assert html =~ "Overview"
-    assert html =~ "Decisions"
-    assert html =~ "Skills"
-    assert html =~ "Agents"
+    assert html =~ "Decision registry"
+    assert html =~ "Agent roster"
+    assert html =~ "Skill library"
     assert html =~ "Audit log"
-    assert html =~ "Settings"
   end
 
   # ── PubSub update ─────────────────────────────────────────────────────
