@@ -118,6 +118,19 @@
   </aside>
 
   <div class="g-main">
+    <div
+      :if={assigns[:pending_approvals_count] && assigns[:pending_approvals_count] > 0}
+      class="g-approval-bar"
+    >
+      <span class="g-approval-bar-icon">⏳</span>
+      <span class="g-approval-bar-text">
+        {assigns[:pending_approvals_count]} pending approval {if assigns[:pending_approvals_count] ==
+                                                                   1,
+                                                                 do: "request",
+                                                                 else: "requests"} awaiting review
+      </span>
+      <.link navigate={~p"/approvals"} class="g-approval-bar-link">Review now →</.link>
+    </div>
     {@inner_content}
   </div>
 </div>

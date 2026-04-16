@@ -53,6 +53,15 @@ defmodule Genieos.Skills.Skill do
       change set_attribute(:status, :rejected)
     end
 
+    # Submit for certification review — transitions pending → review
+    update :submit_for_review do
+      validate attribute_equals(:status, :pending) do
+        message "only pending skills can be submitted for review"
+      end
+
+      change set_attribute(:status, :review)
+    end
+
     # Internal — writes the pgvector embedding; never re-triggers the notifier
     update :update_embedding do
       accept [:embedding]

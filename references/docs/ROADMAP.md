@@ -333,19 +333,19 @@
 > Goal: full CRUD for Skills, the edge authoring modal, and the governance edges
 > panel on the skill detail page.
 
-- [ ] Implement `genieosWeb.SkillsLive.Index` at `/skills` — 3-column grid of skill cards matching the dashboard panel
-- [ ] Implement `genieosWeb.SkillsLive.Show` at `/skills/:id`:
+- [x] Implement `genieosWeb.SkillsLive.Index` at `/skills` — 3-column grid of skill cards matching the dashboard panel
+- [x] Implement `genieosWeb.SkillsLive.Show` at `/skills/:id`:
   - Full skill record
   - Certify / Reject action buttons with role check
   - Execution history panel — last 20 audit entries for this skill from `genieos.Audit`
   - **Governance edges panel** — calls `genieos.Graph.get_all_edges_for_skill/1` and renders the list of `EdgeRow` components. "Add governance rule" button opens the `EdgeModal`
-- [ ] Implement `genieosWeb.SkillsLive.EdgeRow` LiveComponent — one row in the governance edges panel:
+- [x] Implement `genieosWeb.SkillsLive.EdgeRow` LiveComponent — one row in the governance edges panel:
   - Source ADR id (mono) + title
   - Edge type badge (precondition/constraint/audit/approval)
   - Enforcement active toggle — clicking calls `genieos.Graph.update_edge_enforcement/2` and updates the `GraphEdge` record. Toggle is disabled if source ADR is not `accepted` (shows tooltip: "Accept ADR-XXX to activate enforcement")
   - Metadata summary (e.g. "Requires: encryption_key" for precondition, "Trigger: production" for approval)
   - Delete button — removes the `GraphEdge` record and calls `genieos.Graph.remove_edge/1`
-- [ ] Implement `genieosWeb.SkillsLive.EdgeModal` LiveComponent — the governance edge creation modal:
+- [x] Implement `genieosWeb.SkillsLive.EdgeModal` LiveComponent — the governance edge creation modal:
   - **Step 1:** select source ADR — searchable select showing accepted ADRs only (title + id). "Why only accepted?" tooltip explains enforcement activation
   - **Step 2:** select edge type — four radio cards, each with: edge type name, one-sentence description of runtime behavior, colored left border (amber / gray / blue / red per type)
   - **Step 3:** configure metadata based on selected type:
@@ -355,12 +355,12 @@
     - Approval: `trigger_context` (select: `production | staging | any`), `approver_roles` (multi-select checkboxes from defined roles)
   - On "Create edge" submit: create `GraphEdge` Ash record → `Ash.Notifier` fires NIF `add_edge` call automatically → broadcast `"skills:changed"` PubSub → close modal → refresh edge list
   - On modal dismiss without submission: no record created, no NIF call made
-- [ ] Implement `genieosWeb.SkillsLive.New` at `/skills/new` — 4-step form:
+- [x] Implement `genieosWeb.SkillsLive.New` at `/skills/new` — 4-step form:
   - **Step 1:** name (snake_case validated with live inline error), description, version, risk level
   - **Step 2:** `input_schema` — `<textarea>` with JSON. On `phx-blur`: parse JSON and show the argument list as a read-only preview ("Arguments: query (string), limit (integer)"). Show inline error if JSON is invalid
   - **Step 3:** execution_type selector (three radio cards: Elixir / Shell / HTTP each with description), execution_body `<textarea>`, timeout_ms number input
   - **Step 4:** read-only summary, "Submit for certification review" button (transitions to `review`)
-- [ ] Write LiveView tests: edge modal happy path (all four edge types), edge modal cancel (no record created), enforcement toggle, skill form step navigation
+- [x] Write LiveView tests: edge modal happy path (all four edge types), edge modal cancel (no record created), enforcement toggle, skill form step navigation
 
 ---
 
@@ -369,26 +369,26 @@
 > Goal: remaining UI pages are functional. Human approval flow works end-to-end
 > in the browser.
 
-- [ ] Implement `genieosWeb.AgentsLive.Index` at `/agents` — table with columns: status dot, agent id (mono), role, queries 24h, compliance rate (bar + %), last active (relative time)
-- [ ] Implement `genieosWeb.AgentsLive.SlideOver` LiveComponent — agent detail panel, opens on row click without page navigation:
+- [x] Implement `genieosWeb.AgentsLive.Index` at `/agents` — table with columns: status dot, agent id (mono), role, queries 24h, compliance rate (bar + %), last active (relative time)
+- [x] Implement `genieosWeb.AgentsLive.SlideOver` LiveComponent — agent detail panel, opens on row click without page navigation:
   - Agent id, role, status, block reason (if blocked)
   - Compliance rate bar + percentage
   - List of skills the agent is authorized to execute (derived from role + skill policies)
   - Last 30 audit entries for this agent
   - Block / Unblock button (visible to `devops` role only) — opens a confirm dialog with a required `block_reason` text input
-- [ ] Implement `genieosWeb.AuditLive.Index` at `/audit` — full-page table using `Phoenix.LiveView.stream/3` for efficient large-list rendering:
+- [x] Implement `genieosWeb.AuditLive.Index` at `/audit` — full-page table using `Phoenix.LiveView.stream/3` for efficient large-list rendering:
   - Filter by: agent (select), action type (All / Query / Execute / Propose), outcome (All / Followed / Success / Flagged / Denied), date range (from/to date inputs)
   - Filters update URL query params via `push_patch` so filter state is bookmarkable and shareable
   - Export CSV button — streams audit entries for the current filter as a CSV download (no pagination required for export)
-- [ ] Implement `genieosWeb.SettingsLive` at `/settings`:
+- [x] Implement `genieosWeb.SettingsLive` at `/settings`:
   - Sub-nav with four sections (linked by URL hash): Agent roles, Policy rules, Embedding model, MCP server
   - **Agent roles:** list all defined roles; add/remove roles via inline form; each role shows its allowed/blocked skill risk levels
   - **Policy rules:** list global constraints; add via form (select role, select constraint type, select skill or risk level); remove with confirmation
   - **Embedding model:** radio select (OpenAI / Ollama); API key input field for OpenAI (masked); Ollama endpoint URL input; "Test connection" button fires a test embedding call and shows success/failure inline
   - **MCP server:** current MCP endpoint URL (read-only); API key list (create new, copy, revoke); a pre-formatted code block showing the Cursor `.cursor/mcp.json` config snippet with a copy-to-clipboard button
-- [ ] Add the `ApprovalBar` component to `genieosWeb.Layouts.App` — subscribes to `"approvals:new"` PubSub, shows pending approval requests on every page, stacks max 2 visible, collapses extras into "N more pending" link to a dedicated approval page
-- [ ] Implement `genieosWeb.ApprovalsLive` at `/approvals` — full list of pending approval requests with Approve/Reject buttons, invocation context details, and governing ADR info
-- [ ] Write LiveView tests: slide-over open/close, audit log filter + URL param update, settings MCP config copy button, approval bar rendering and dismiss
+- [x] Add the `ApprovalBar` component to `genieosWeb.Layouts.App` — subscribes to `"approvals:new"` PubSub, shows pending approval requests on every page, stacks max 2 visible, collapses extras into "N more pending" link to a dedicated approval page
+- [x] Implement `genieosWeb.ApprovalsLive` at `/approvals` — full list of pending approval requests with Approve/Reject buttons, invocation context details, and governing ADR info
+- [x] Write LiveView tests: slide-over open/close, audit log filter + URL param update, settings MCP config copy button, approval bar rendering and dismiss
 
 ---
 

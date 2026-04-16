@@ -37,20 +37,27 @@ defmodule GenieosWeb.Router do
     pipe_through :browser
 
     ash_authentication_live_session :authenticated_routes,
-      layout: {GenieosWeb.Layouts, :app} do
+      layout: {GenieosWeb.Layouts, :app},
+      on_mount: [GenieosWeb.ApprovalBarHooks] do
       live "/", OverviewLive, :index
 
       live "/decisions", DecisionsLive.Index, :index
       live "/decisions/new", DecisionsLive.New, :new
       live "/decisions/:id", DecisionsLive.Show, :show
       live "/decisions/:id/edit", DecisionsLive.Edit, :edit
-    end
 
-    # Placeholder routes for later slices — redirect to overview until implemented
-    get "/skills", PageController, :redirect_home
-    get "/agents", PageController, :redirect_home
-    get "/audit", PageController, :redirect_home
-    get "/settings", PageController, :redirect_home
+      live "/skills", SkillsLive.Index, :index
+      live "/skills/new", SkillsLive.New, :new
+      live "/skills/:id", SkillsLive.Show, :show
+
+      live "/agents", AgentsLive.Index, :index
+
+      live "/audit", AuditLive.Index, :index
+
+      live "/settings", SettingsLive, :index
+
+      live "/approvals", ApprovalsLive, :index
+    end
   end
 
   scope "/gql" do

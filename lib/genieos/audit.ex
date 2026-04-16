@@ -40,4 +40,17 @@ defmodule Genieos.Audit do
     |> Ash.Query.filter(agent_id == ^agent_id)
     |> Ash.read!(opts)
   end
+
+  @doc """
+  Returns the N most recent audit entries for a given skill (target_id).
+  """
+  def list_for_skill!(skill_id, limit \\ 20) do
+    require Ash.Query
+
+    Genieos.Audit.Entry
+    |> Ash.Query.filter(target_id == ^skill_id and target_type == :skill)
+    |> Ash.Query.sort(inserted_at: :desc)
+    |> Ash.Query.limit(limit)
+    |> Ash.read!(authorize?: false)
+  end
 end

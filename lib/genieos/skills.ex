@@ -9,6 +9,7 @@ defmodule Genieos.Skills do
       define :get_skill, action: :read, get_by: [:id]
       define :certify_skill, action: :certify
       define :reject_skill, action: :reject, args: [:rejection_reason]
+      define :submit_skill_for_review, action: :submit_for_review
       define :increment_execution, action: :increment_execution, args: [:success]
       define :update_skill_embedding, action: :update_embedding
     end
