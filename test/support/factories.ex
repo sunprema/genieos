@@ -94,4 +94,60 @@ defmodule Genieos.Test.Factories do
     {:ok, certified} = Genieos.Skills.certify_skill(skill, actor: @senior)
     Genieos.Skills.get_skill!(certified.id, authorize?: false)
   end
+
+  def seed_context_skill!(name) do
+    attrs = %{
+      name: name,
+      description: "Context document: #{name}",
+      version: "1.0.0",
+      risk: :safe,
+      skill_type: :context,
+      input_schema: %{"type" => "object", "properties" => %{}},
+      guidance: "## #{name}\n\nThis is a context skill for testing.\n\n- Rule 1\n- Rule 2"
+    }
+
+    skill = Genieos.Skills.create_skill!(attrs, authorize?: false)
+    {:ok, certified} = Genieos.Skills.certify_skill(skill, actor: @senior)
+    Genieos.Skills.get_skill!(certified.id, authorize?: false)
+  end
+
+  def seed_precondition_edge!(adr, skill, opts \\ []) do
+    {:ok, edge} =
+      Genieos.Graph.create_edge(
+        %{
+          source_id: adr.id,
+          target_id: skill.id,
+          edge_type: :precondition,
+          enforcement_active: true,
+          metadata: %{
+            argument_name: Keyword.fetch!(opts, :argument_name),
+            argument_type: Keyword.get(opts, :argument_type, "string"),
+            validation_expr: Keyword.get(opts, :validation_expr)
+          }
+        },
+        authorize?: false
+      )
+
+    edge
+  end
+
+  def seed_context_precondition_edge!(adr, skill, context_skill) do
+    {:ok, edge} =
+      Genieos.Graph.create_edge(
+        %{
+          source_id: adr.id,
+          target_id: skill.id,
+          edge_type: :precondition,
+          enforcement_active: true,
+          metadata: %{
+            context_skill_id: context_skill.id,
+            adr_title: adr.title,
+            adr_rationale: adr.rationale
+          }
+        },
+        authorize?: false
+      )
+
+    edge
+  end
 end

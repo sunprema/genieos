@@ -49,11 +49,13 @@ defmodule Genieos.MCP.Handlers.ListSkills do
       name: skill.name,
       description: skill.description,
       version: skill.version,
+      skill_type: skill.skill_type,
       risk: skill.risk,
       execution_type: skill.execution_type,
       input_schema: skill.input_schema,
       executions: skill.executions,
-      success_rate: nil
+      success_rate: nil,
+      guidance: skill.guidance
     }
   end
 end

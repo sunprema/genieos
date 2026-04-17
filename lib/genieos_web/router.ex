@@ -57,6 +57,8 @@ defmodule GenieosWeb.Router do
       live "/settings", SettingsLive, :index
 
       live "/approvals", ApprovalsLive, :index
+
+      live "/debugger", DebuggerLive, :index
     end
   end
 

@@ -807,3 +807,251 @@ button.g-toggle.on .g-toggle-slider::before { transform: translateX(14px); }
 .g-impact-graph svg a:hover rect { stroke: var(--g-accent); stroke-width: 1.5px; }
 .g-impact-legend { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding-top: 4px; }
 .g-impact-legend-item { display: flex; align-items: center; gap: 6px; }
+
+/* ── Governance Debugger ──────────────────────────────────────────────────── */
+.g-topbar-sub {
+  font-size: 12px; color: var(--g-text-tertiary); margin-left: 10px; font-weight: 400;
+}
+
+.g-debugger-layout {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+/* Form panel */
+.g-debugger-form-panel {
+  background: var(--g-bg-primary);
+  border: 0.5px solid var(--g-border-tertiary);
+  border-radius: 12px;
+  overflow: hidden;
+  position: sticky;
+  top: 16px;
+}
+.g-debugger-form-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.g-debugger-skill-meta {
+  display: flex; align-items: center; gap: 6px; margin-top: 6px; flex-wrap: wrap;
+}
+.g-debugger-skill-desc {
+  font-size: 11px; color: var(--g-text-tertiary); flex: 1 1 100%; margin-top: 2px;
+  line-height: 1.5; font-style: italic;
+}
+.g-debugger-args-header {
+  font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--g-text-tertiary); padding-bottom: 8px;
+  border-top: 0.5px solid var(--g-border-tertiary); padding-top: 6px; margin-top: -4px;
+}
+.g-debugger-type-hint {
+  font-family: var(--g-font-mono); font-size: 10px; color: var(--g-text-tertiary);
+  background: var(--g-bg-secondary); padding: 1px 5px; border-radius: 4px; margin-left: 2px;
+}
+.g-debugger-no-args {
+  font-size: 12px; color: var(--g-text-tertiary); padding: 10px 0; font-style: italic;
+}
+.g-debugger-form-actions {
+  display: flex; gap: 8px; padding-top: 4px;
+  border-top: 0.5px solid var(--g-border-tertiary); margin-top: 4px;
+}
+.g-btn-loading { opacity: 0.7; cursor: not-allowed; }
+
+/* Trace panel */
+.g-debugger-trace-panel {
+  background: var(--g-bg-primary);
+  border: 0.5px solid var(--g-border-tertiary);
+  border-radius: 12px;
+  overflow: hidden;
+  min-height: 400px;
+}
+
+/* Empty state */
+.g-debugger-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 60px 24px; gap: 12px; text-align: center; color: var(--g-text-tertiary);
+}
+.g-debugger-empty-icon { opacity: 0.3; }
+.g-debugger-empty-title { font-size: 13px; font-weight: 500; color: var(--g-text-secondary); }
+.g-debugger-empty-body { font-size: 12px; color: var(--g-text-tertiary); max-width: 320px; line-height: 1.6; }
+.g-debugger-running-pulse {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: 2px solid var(--g-border-secondary); border-top-color: var(--g-text-primary);
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Outcome banner */
+.g-debugger-outcome {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 16px 20px; border-bottom: 0.5px solid var(--g-border-tertiary);
+}
+.g-debugger-outcome.outcome-pass {
+  background: var(--g-green-bg); border-bottom-color: rgba(59,109,17,0.15);
+}
+.g-debugger-outcome.outcome-approval {
+  background: var(--g-amber-bg); border-bottom-color: rgba(133,79,11,0.15);
+}
+.g-debugger-outcome.outcome-blocked {
+  background: var(--g-red-bg); border-bottom-color: rgba(163,45,45,0.15);
+}
+.g-debugger-outcome-icon {
+  font-size: 18px; line-height: 1; margin-top: 1px; flex-shrink: 0;
+  font-weight: 500;
+}
+.outcome-pass .g-debugger-outcome-icon { color: var(--g-green); }
+.outcome-approval .g-debugger-outcome-icon { color: var(--g-amber); }
+.outcome-blocked .g-debugger-outcome-icon { color: var(--g-red); }
+.g-debugger-outcome-label {
+  font-size: 13px; font-weight: 500;
+}
+.outcome-pass .g-debugger-outcome-label { color: var(--g-green); }
+.outcome-approval .g-debugger-outcome-label { color: var(--g-amber); }
+.outcome-blocked .g-debugger-outcome-label { color: var(--g-red); }
+.g-debugger-outcome-detail {
+  font-size: 12px; color: var(--g-text-secondary); margin-top: 2px; line-height: 1.5;
+}
+
+/* Block / approval detail box */
+.g-debugger-block-box {
+  margin: 12px 16px; padding: 14px 16px;
+  background: var(--g-red-bg); border: 0.5px solid rgba(163,45,45,0.25);
+  border-left: 2px solid var(--g-red); border-radius: 8px;
+}
+.g-debugger-approval-box {
+  margin: 12px 16px; padding: 14px 16px;
+  background: var(--g-amber-bg); border: 0.5px solid rgba(133,79,11,0.25);
+  border-left: 2px solid var(--g-amber); border-radius: 8px;
+}
+.g-debugger-block-header {
+  display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px;
+}
+.g-debugger-block-title {
+  font-size: 12px; font-weight: 500; color: var(--g-text-primary);
+}
+.g-debugger-block-rationale {
+  font-size: 12px; color: var(--g-text-secondary); line-height: 1.55;
+  margin-bottom: 10px;
+}
+.g-debugger-block-field {
+  display: flex; flex-direction: column; gap: 4px; margin-top: 8px;
+}
+.g-debugger-block-field-label {
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--g-text-tertiary);
+}
+.g-debugger-code {
+  font-family: var(--g-font-mono); font-size: 11px; background: rgba(0,0,0,0.05);
+  padding: 2px 6px; border-radius: 4px; color: var(--g-text-primary);
+}
+
+/* Step list */
+.g-debugger-steps { padding: 16px; display: flex; flex-direction: column; gap: 0; }
+.g-debugger-steps-header {
+  font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--g-text-tertiary); margin-bottom: 10px;
+}
+.g-debugger-step {
+  display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px;
+  border-radius: 8px; margin-bottom: 4px; border: 0.5px solid transparent;
+  transition: background 0.1s;
+}
+.g-debugger-step.step-pass { background: rgba(59,109,17,0.04); border-color: rgba(59,109,17,0.1); }
+.g-debugger-step.step-fail { background: var(--g-red-bg); border-color: rgba(163,45,45,0.15); }
+.g-debugger-step.step-triggered { background: var(--g-amber-bg); border-color: rgba(133,79,11,0.15); }
+.g-debugger-step.step-info { background: var(--g-bg-secondary); border-color: var(--g-border-tertiary); }
+.g-debugger-step-icon {
+  width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0; margin-top: 1px;
+}
+.step-pass .g-debugger-step-icon { background: var(--g-green-bg); color: var(--g-green); }
+.step-fail .g-debugger-step-icon { background: var(--g-red-bg); color: var(--g-red); }
+.step-triggered .g-debugger-step-icon { background: var(--g-amber-bg); color: var(--g-amber); }
+.step-info .g-debugger-step-icon { background: var(--g-bg-secondary); color: var(--g-text-tertiary); }
+.g-debugger-step-body { flex: 1; min-width: 0; }
+.g-debugger-step-label { font-size: 12px; font-weight: 500; color: var(--g-text-primary); }
+.g-debugger-step-detail { font-size: 11px; color: var(--g-text-secondary); margin-top: 2px; line-height: 1.5; }
+.g-debugger-step-badge {
+  font-size: 10px; padding: 2px 7px; border-radius: 99px; white-space: nowrap; flex-shrink: 0; margin-top: 2px;
+}
+.step-badge-pass { background: var(--g-green-bg); color: var(--g-green); }
+.step-badge-fail { background: var(--g-red-bg); color: var(--g-red); }
+.step-badge-triggered { background: var(--g-amber-bg); color: var(--g-amber); }
+.step-badge-info { background: var(--g-bg-secondary); color: var(--g-text-tertiary); }
+
+/* Precondition sub-results */
+.g-debugger-precond-list {
+  margin-top: 8px; display: flex; flex-direction: column; gap: 4px;
+}
+.g-debugger-precond-row {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  font-size: 11px; color: var(--g-text-secondary);
+  padding: 5px 8px; border-radius: 6px; background: rgba(255,255,255,0.6);
+  border: 0.5px solid var(--g-border-tertiary);
+}
+.g-debugger-precond-row.fail { background: rgba(163,45,45,0.06); border-color: rgba(163,45,45,0.2); }
+.g-debugger-precond-icon { font-size: 10px; font-weight: 600; }
+.step-pass .g-debugger-precond-row .g-debugger-precond-icon { color: var(--g-green); }
+.g-debugger-precond-row.fail .g-debugger-precond-icon { color: var(--g-red); }
+.g-debugger-precond-val { color: var(--g-text-secondary); }
+.g-debugger-precond-missing { color: var(--g-red); font-style: italic; }
+.g-debugger-precond-expr { color: var(--g-text-tertiary); }
+
+/* ── Prose (mdex rendered markdown) ───────────────────────────────────────── */
+.g-prose {
+  color: var(--g-text-primary);
+  line-height: 1.7;
+  font-size: 14px;
+}
+.g-prose h1, .g-prose h2, .g-prose h3, .g-prose h4 {
+  font-weight: 600;
+  color: var(--g-text-primary);
+  margin: 1.25em 0 0.5em;
+  line-height: 1.3;
+}
+.g-prose h1 { font-size: 18px; }
+.g-prose h2 { font-size: 16px; border-bottom: 1px solid var(--g-border-subtle); padding-bottom: 4px; }
+.g-prose h3 { font-size: 14px; }
+.g-prose p { margin: 0.75em 0; }
+.g-prose ul, .g-prose ol { padding-left: 20px; margin: 0.75em 0; }
+.g-prose li { margin: 0.3em 0; }
+.g-prose code {
+  font-family: var(--g-font-mono);
+  font-size: 12px;
+  background: var(--g-bg-tertiary);
+  border: 1px solid var(--g-border-subtle);
+  border-radius: 3px;
+  padding: 1px 5px;
+  color: var(--g-text-primary);
+}
+.g-prose pre {
+  background: var(--g-bg-tertiary);
+  border: 1px solid var(--g-border-subtle);
+  border-radius: 6px;
+  padding: 12px 16px;
+  overflow-x: auto;
+  margin: 0.75em 0;
+}
+.g-prose pre code {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 13px;
+}
+.g-prose blockquote {
+  border-left: 3px solid var(--g-border-default);
+  padding-left: 12px;
+  margin: 0.75em 0;
+  color: var(--g-text-secondary);
+  font-style: italic;
+}
+.g-prose a { color: var(--g-blue); text-decoration: underline; }
+.g-prose strong { font-weight: 600; }
+.g-prose em { font-style: italic; }
+.g-prose hr { border: none; border-top: 1px solid var(--g-border-subtle); margin: 1.25em 0; }
+.g-prose > *:first-child { margin-top: 0; }
+.g-prose > *:last-child { margin-bottom: 0; }
+
+.g-prose-sm { font-size: 13px; }

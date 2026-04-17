@@ -122,6 +122,7 @@ defmodule Genieos.MixProject do
       {:rustler, "~> 0.37.0", runtime: false},
       {:imprintor, "~> 0.6.0"},
       {:pgvector, "~> 0.3.0"},
+      {:mdex, "~> 0.11"},
       {:live_agent,
        if(Mix.env() == :dev and File.dir?("/Volumes/x/projects/elixir_libs/live_agent"),
          do: [path: "/Volumes/x/projects/elixir_libs/live_agent", override: true, only: :dev],

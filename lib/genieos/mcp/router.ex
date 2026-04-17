@@ -11,7 +11,8 @@ defmodule Genieos.MCP.Router do
     "genieos/execute_skill" => Genieos.MCP.Handlers.ExecuteSkill,
     "genieos/propose_adr" => Genieos.MCP.Handlers.ProposeAdr,
     "genieos/get_approval_status" => Genieos.MCP.Handlers.GetApprovalStatus,
-    "genieos/resolve_approval" => Genieos.MCP.Handlers.ResolveApproval
+    "genieos/resolve_approval" => Genieos.MCP.Handlers.ResolveApproval,
+    "genieos/get_context" => Genieos.MCP.Handlers.GetContext
   }
 
   # Standard MCP tool definitions exposed via tools/list
@@ -114,6 +115,21 @@ defmodule Genieos.MCP.Router do
           reason: %{type: "string"}
         }
       }
+    },
+    %{
+      name: "genieos_get_context",
+      description:
+        "Retrieve a context skill document (runbook, convention guide, compliance doc) by id or name slug. Read this before executing skills that require it via governance preconditions.",
+      inputSchema: %{
+        type: "object",
+        required: ["topic"],
+        properties: %{
+          topic: %{
+            type: "string",
+            description: "Context skill UUID or snake_case name slug"
+          }
+        }
+      }
     }
   ]
 
@@ -124,7 +140,8 @@ defmodule Genieos.MCP.Router do
     "genieos_execute_skill" => "genieos/execute_skill",
     "genieos_propose_adr" => "genieos/propose_adr",
     "genieos_get_approval_status" => "genieos/get_approval_status",
-    "genieos_resolve_approval" => "genieos/resolve_approval"
+    "genieos_resolve_approval" => "genieos/resolve_approval",
+    "genieos_get_context" => "genieos/get_context"
   }
 
   def dispatch(%{"method" => method, "params" => params}, agent) do

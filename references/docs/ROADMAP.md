@@ -467,6 +467,116 @@
 
 ---
 
+## Slice 14 — Governance Debugger
+
+> Goal: a LiveView UI where developers simulate `genieos/execute_skill` against any
+> certified skill, role, and argument set without executing the skill. Every governance
+> step is traced: edge fetch, precondition evaluation, approval trigger check, constraint
+> registration. Helps teams understand agent blocks before production.
+
+- [x] Implement `Genieos.MCP.Handlers.ExecuteSkill.dry_run/4` — runs enforcement steps 1–7
+  (identical to `handle/2`) but stops before `Executor.run`. Returns a structured trace:
+  `{:ok, %{outcome, steps, block_data, approval_data}}` where `outcome` is
+  `:would_execute | :blocked | :pending_approval | :not_found | :forbidden`
+- [x] Implement `GenieosWeb.DebuggerLive` at `GET /debugger` — two-column layout:
+  - Left: form with skill picker (certified skills), agent role picker, context environment
+    input, dynamic argument inputs rendered from the selected skill's `input_schema.properties`
+  - Right: empty state before first run; step-by-step trace after; outcome banner at top
+- [x] Trace step rendering:
+  - Skill lookup: skill name, version, risk badge — green on pass, red on fail
+  - Role check: role vs. skill risk — "skipped" for safe, "denied" for junior-patcher on destructive
+  - Edge fetch: count of active governance edges, breakdown by edge type
+  - Precondition steps (one per edge): argument name, value provided, validation expr, pass/fail
+  - Approval check: triggered/not triggered — shows approver roles and governing ADR on trigger
+  - Constraint registration: count of registered post-execution constraints (info only)
+- [x] Outcome banner: green "Would execute" / amber "Would require approval from [roles]" / red "Blocked by [ADR-ID]: [title]"
+- [x] Add "Debugger" nav link to sidebar
+- [x] Write LiveView test: seed a skill with a precondition edge, submit debugger form with
+  missing argument, assert trace shows failed precondition step and blocked outcome
+
+---
+
+## Slice 15 — Webhook notifications for approvals
+
+> Goal: when an `ApprovalRequest` is created, genieos POSTs a structured JSON payload to a
+> configurable webhook URL (Slack-compatible or generic HTTP). Humans are notified immediately
+> without polling the dashboard.
+
+- [ ] Add `APPROVAL_WEBHOOK_URL` environment variable (optional — webhook disabled if unset)
+- [ ] Implement `Genieos.MCP.Workers.ApprovalWebhook` — Oban worker that POSTs the notification payload:
+  ```json
+  { "event": "approval_required", "request_id": "...", "skill_name": "...",
+    "agent_id": "...", "approver_roles": [...], "governed_by": "ADR-XXX",
+    "adr_title": "...", "expires_at": "...", "review_url": "https://..." }
+  ```
+  - Auto-detects Slack incoming webhook format (URL contains `hooks.slack.com`) and wraps
+    in `{"text": "..."}` with a formatted message block
+  - 5-second timeout. On failure: 3 retries with exponential backoff (Oban `:unique` not needed)
+  - Never crashes the approval flow — enqueued from a `Task.start` after the audit log enqueue
+- [ ] Enqueue `ApprovalWebhook` from `Genieos.MCP.Handlers.ExecuteSkill` when approval is created
+- [ ] Add `PHX_HOST` base URL to webhook `review_url` so approvers can click directly to `/approvals`
+- [ ] Add webhook URL input to `SettingsLive` "Integrations" section with a "Send test" button
+  that fires a `%{event: "test", message: "genieos webhook connected"}` POST
+- [ ] Write unit tests: payload shape for generic and Slack formats, no-op when URL is nil,
+  worker retries on HTTP 5xx
+
+---
+
+## Slice 16 — Markdown guidance on skills
+
+> Goal: enrich every skill with an optional prose `guidance` field authored in Markdown.
+> The UI renders it beautifully via `mdex`. The MCP `genieos/list_skills` response includes
+> the raw markdown so agents can read usage instructions, gotchas, and examples before
+> deciding to call a skill — without hallucinating how it works.
+
+- [x] Add `guidance` (`:string`, optional) attribute to `Genieos.Skills.Skill` Ash resource
+- [x] Generate and run migration: `mix ash_postgres.generate_migrations`
+- [x] Accept `guidance` in the `:create` and `:update` actions
+- [x] Add `guidance` markdown textarea to `SkillsLive.New` (step 2 — details) with
+  `phx-debounce="400"` and a live preview panel rendered via `MDEx.to_html!/1`
+- [x] Render guidance in `SkillsLive.Show` below the metadata section — rendered HTML via
+  `MDEx.to_html!/1`, wrapped in a `.g-prose` container styled to match the design system
+- [ ] Add `guidance` markdown textarea to the skill edit flow
+- [x] Return `guidance` (raw markdown string, `null` if absent) in `genieos/list_skills`
+  MCP response alongside existing fields — `[AGENT-FACING]`
+- [ ] Update `README.md` MCP method reference table for `genieos/list_skills` — `[AGENT-FACING]`
+- [ ] Write tests: guidance renders as HTML in `SkillsLive.Show`, MCP response includes
+  `guidance` field, nil guidance returns `null` in response
+
+---
+
+## Slice 17 — Context skills
+
+> Goal: introduce a `:context` skill type — a pure-markdown document with no execution body.
+> Agents call `genieos/get_context` with a topic slug and receive rendered prose: conventions,
+> runbooks, compliance guides. Context skills participate in the governance graph — an ADR can
+> require an agent to fetch a context skill before executing a destructive execution skill.
+
+- [x] Add `skill_type` attribute (`:atom`, `one_of: [:execution, :context]`, default `:execution`)
+  to `Genieos.Skills.Skill`
+- [x] Generate and run migration
+- [x] `:context` skills: `execution_body` and `execution_type` are `allow_nil?: true`;
+  `guidance` (markdown body) is required and `allow_nil?: false`
+- [x] Add `Genieos.MCP.Handlers.GetContext` handler — `[AGENT-FACING]`
+  - Params: `%{"topic" => slug_or_id}`
+  - Matches by `id` first, then by slugified `name` (`String.downcase |> String.replace(" ", "_")`)
+  - Returns `{:ok, %{id, name, guidance_markdown, guidance_html}}`
+  - Returns `{:error, -32602, "Context skill not found"}` if no match
+- [x] Register `genieos/get_context` in `Genieos.MCP.Router`
+- [x] `genieos/list_skills` includes `:context` skills with `skill_type` field — `[AGENT-FACING]`
+- [x] `SkillsLive.New` renders a `:context`-specific form when "Context document" type is selected:
+  hides execution fields, shows a full-height markdown editor with live preview
+- [x] `SkillsLive.Show` detects `:context` skills and renders the guidance document full-width
+  instead of the execution body panel
+- [x] Allow a `precondition` governance edge from an ADR to a `:context` skill, enforcing that
+  `context.fetched_context` contains the context skill's id before an execution skill proceeds
+  (extend `execute_skill` enforcement step 4 to check this)
+- [x] Update `README.md` with `genieos/get_context` method reference — `[AGENT-FACING]`
+- [x] Write tests: `GetContext` handler by id and by slug, not-found error, MCP list includes
+  context skills, governance edge blocks execution when context not pre-fetched
+
+---
+
 ## Definition of done for v1.0.0
 
 All of the following must be true before tagging `v1.0.0`:

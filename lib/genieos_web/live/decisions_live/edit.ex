@@ -147,184 +147,191 @@ defmodule GenieosWeb.DecisionsLive.Edit do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="g-breadcrumb">
-      <.link navigate={~p"/decisions"} class="g-crumb">Decisions</.link>
-      <span class="g-sep">›</span>
-      <.link navigate={~p"/decisions/#{@adr.id}"} class="g-crumb">{adr_short_id(@adr)}</.link>
-      <span class="g-sep">›</span>
-      <span class="g-crumb g-crumb-current">Edit</span>
+    <div class="g-topbar">
+      <span class="g-topbar-title">Decisions</span>
     </div>
+    <div class="g-body">
+      <div class="g-breadcrumb">
+        <.link navigate={~p"/decisions"} class="g-crumb">Decisions</.link>
+        <span class="g-sep">›</span>
+        <.link navigate={~p"/decisions/#{@adr.id}"} class="g-crumb">{adr_short_id(@adr)}</.link>
+        <span class="g-sep">›</span>
+        <span class="g-crumb g-crumb-current">Edit</span>
+      </div>
 
-    <div class="g-page-title" style="margin-bottom:20px">Edit decision</div>
+      <div class="g-page-title" style="margin-bottom:20px">Edit decision</div>
 
-    <form phx-submit="save" phx-change="validate">
-      <div class="g-form-body">
-        <div class="g-form-col">
-          <div class="g-form-card">
-            <div class="g-form-card-header">
-              <div class="g-form-card-title">Basic information</div>
-            </div>
-            <div class="g-form-card-body">
-              <div class="g-field">
-                <label class="g-field-label">
-                  Title <span class="g-field-req">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="title"
-                  class={["g-input", if(field_error(@errors, "title"), do: "error")]}
-                  value={@params["title"]}
-                  phx-debounce="300"
-                />
-                <div :if={field_error(@errors, "title")} class="g-field-error">
-                  {field_error(@errors, "title")}
-                </div>
+      <form phx-submit="save" phx-change="validate">
+        <div class="g-form-body">
+          <div class="g-form-col">
+            <div class="g-form-card">
+              <div class="g-form-card-header">
+                <div class="g-form-card-title">Basic information</div>
               </div>
-
-              <div class="g-two-up">
-                <div class="g-field">
-                  <label class="g-field-label">Module / area</label>
-                  <input
-                    type="text"
-                    name="module"
-                    class="g-input"
-                    value={@params["module"]}
-                    phx-debounce="300"
-                  />
-                </div>
+              <div class="g-form-card-body">
                 <div class="g-field">
                   <label class="g-field-label">
-                    Author <span class="g-field-req">*</span>
+                    Title <span class="g-field-req">*</span>
                   </label>
                   <input
                     type="text"
-                    name="author"
-                    class={["g-input", if(field_error(@errors, "author"), do: "error")]}
-                    value={@params["author"]}
+                    name="title"
+                    class={["g-input", if(field_error(@errors, "title"), do: "error")]}
+                    value={@params["title"]}
                     phx-debounce="300"
                   />
-                  <div :if={field_error(@errors, "author")} class="g-field-error">
-                    {field_error(@errors, "author")}
+                  <div :if={field_error(@errors, "title")} class="g-field-error">
+                    {field_error(@errors, "title")}
+                  </div>
+                </div>
+
+                <div class="g-two-up">
+                  <div class="g-field">
+                    <label class="g-field-label">Module / area</label>
+                    <input
+                      type="text"
+                      name="module"
+                      class="g-input"
+                      value={@params["module"]}
+                      phx-debounce="300"
+                    />
+                  </div>
+                  <div class="g-field">
+                    <label class="g-field-label">
+                      Author <span class="g-field-req">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="author"
+                      class={["g-input", if(field_error(@errors, "author"), do: "error")]}
+                      value={@params["author"]}
+                      phx-debounce="300"
+                    />
+                    <div :if={field_error(@errors, "author")} class="g-field-error">
+                      {field_error(@errors, "author")}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="g-field">
+                  <label class="g-field-label">Tags</label>
+                  <.g_tag_input tags={@params["tags"]} />
+                </div>
+
+                <div class="g-field">
+                  <label class="g-field-label">
+                    Lock decision
+                    <span class="g-field-hint">
+                      Locked decisions cannot be edited until unlocked.
+                    </span>
+                  </label>
+                  <div class="g-toggle-wrap">
+                    <button
+                      type="button"
+                      class={["g-toggle", if(@params["locked"], do: "on")]}
+                      phx-click="toggle_locked"
+                    >
+                      <div class="g-toggle-slider"></div>
+                    </button>
+                    <span style="font-size:13px;color:var(--g-text-secondary)">
+                      {if @params["locked"], do: "Locked", else: "Unlocked"}
+                    </span>
                   </div>
                 </div>
               </div>
+            </div>
 
-              <div class="g-field">
-                <label class="g-field-label">Tags</label>
-                <.g_tag_input tags={@params["tags"]} />
+            <div class="g-form-card" style="margin-top:16px">
+              <div class="g-form-card-header">
+                <div class="g-form-card-title">Decision & rationale</div>
               </div>
+              <div class="g-form-card-body">
+                <div class="g-field">
+                  <label class="g-field-label">
+                    Decision statement <span class="g-field-req">*</span>
+                  </label>
+                  <textarea
+                    name="decision_statement"
+                    class={["g-textarea", if(field_error(@errors, "decision_statement"), do: "error")]}
+                    rows="4"
+                    phx-debounce="500"
+                  >{@params["decision_statement"]}</textarea>
+                  <div :if={field_error(@errors, "decision_statement")} class="g-field-error">
+                    {field_error(@errors, "decision_statement")}
+                  </div>
+                </div>
 
-              <div class="g-field">
-                <label class="g-field-label">
-                  Lock decision
-                  <span class="g-field-hint">Locked decisions cannot be edited until unlocked.</span>
-                </label>
-                <div class="g-toggle-wrap">
-                  <button
-                    type="button"
-                    class={["g-toggle", if(@params["locked"], do: "on")]}
-                    phx-click="toggle_locked"
-                  >
-                    <div class="g-toggle-slider"></div>
-                  </button>
-                  <span style="font-size:13px;color:var(--g-text-secondary)">
-                    {if @params["locked"], do: "Locked", else: "Unlocked"}
-                  </span>
+                <div class="g-field">
+                  <label class="g-field-label">
+                    Rationale <span class="g-field-req">*</span>
+                  </label>
+                  <textarea
+                    name="rationale"
+                    class={["g-textarea", if(field_error(@errors, "rationale"), do: "error")]}
+                    rows="4"
+                    phx-debounce="500"
+                  >{@params["rationale"]}</textarea>
+                  <div :if={field_error(@errors, "rationale")} class="g-field-error">
+                    {field_error(@errors, "rationale")}
+                  </div>
+                </div>
+
+                <div class="g-field">
+                  <label class="g-field-label">Alternatives considered</label>
+                  <textarea
+                    name="alternatives_considered"
+                    class="g-textarea"
+                    rows="3"
+                    phx-debounce="500"
+                  >{@params["alternatives_considered"]}</textarea>
+                </div>
+              </div>
+            </div>
+
+            <div class="g-form-card" style="margin-top:16px">
+              <div class="g-form-card-header">
+                <div class="g-form-card-title">Consequences</div>
+              </div>
+              <div class="g-form-card-body">
+                <div class="g-field">
+                  <label class="g-field-label">Positive consequences</label>
+                  <textarea
+                    name="positive_consequences"
+                    class="g-textarea"
+                    rows="3"
+                    phx-debounce="500"
+                  >{@params["positive_consequences"]}</textarea>
+                </div>
+
+                <div class="g-field">
+                  <label class="g-field-label">Negative consequences</label>
+                  <textarea
+                    name="negative_consequences"
+                    class="g-textarea"
+                    rows="3"
+                    phx-debounce="500"
+                  >{@params["negative_consequences"]}</textarea>
                 </div>
               </div>
             </div>
           </div>
 
-          <div class="g-form-card" style="margin-top:16px">
-            <div class="g-form-card-header">
-              <div class="g-form-card-title">Decision & rationale</div>
-            </div>
-            <div class="g-form-card-body">
-              <div class="g-field">
-                <label class="g-field-label">
-                  Decision statement <span class="g-field-req">*</span>
-                </label>
-                <textarea
-                  name="decision_statement"
-                  class={["g-textarea", if(field_error(@errors, "decision_statement"), do: "error")]}
-                  rows="4"
-                  phx-debounce="500"
-                >{@params["decision_statement"]}</textarea>
-                <div :if={field_error(@errors, "decision_statement")} class="g-field-error">
-                  {field_error(@errors, "decision_statement")}
-                </div>
-              </div>
-
-              <div class="g-field">
-                <label class="g-field-label">
-                  Rationale <span class="g-field-req">*</span>
-                </label>
-                <textarea
-                  name="rationale"
-                  class={["g-textarea", if(field_error(@errors, "rationale"), do: "error")]}
-                  rows="4"
-                  phx-debounce="500"
-                >{@params["rationale"]}</textarea>
-                <div :if={field_error(@errors, "rationale")} class="g-field-error">
-                  {field_error(@errors, "rationale")}
-                </div>
-              </div>
-
-              <div class="g-field">
-                <label class="g-field-label">Alternatives considered</label>
-                <textarea
-                  name="alternatives_considered"
-                  class="g-textarea"
-                  rows="3"
-                  phx-debounce="500"
-                >{@params["alternatives_considered"]}</textarea>
-              </div>
-            </div>
-          </div>
-
-          <div class="g-form-card" style="margin-top:16px">
-            <div class="g-form-card-header">
-              <div class="g-form-card-title">Consequences</div>
-            </div>
-            <div class="g-form-card-body">
-              <div class="g-field">
-                <label class="g-field-label">Positive consequences</label>
-                <textarea
-                  name="positive_consequences"
-                  class="g-textarea"
-                  rows="3"
-                  phx-debounce="500"
-                >{@params["positive_consequences"]}</textarea>
-              </div>
-
-              <div class="g-field">
-                <label class="g-field-label">Negative consequences</label>
-                <textarea
-                  name="negative_consequences"
-                  class="g-textarea"
-                  rows="3"
-                  phx-debounce="500"
-                >{@params["negative_consequences"]}</textarea>
-              </div>
-            </div>
+          <div class="g-preview-col">
+            <.g_adr_preview params={@params} />
           </div>
         </div>
 
-        <div class="g-preview-col">
-          <.g_adr_preview params={@params} />
+        <div class="g-footer-bar">
+          <div class="g-footer-left"></div>
+          <div class="g-footer-right">
+            <.link navigate={~p"/decisions/#{@adr.id}"} class="g-btn g-btn-ghost">
+              Cancel
+            </.link>
+            <button type="submit" class="g-btn g-btn-primary">Save changes</button>
+          </div>
         </div>
-      </div>
-
-      <div class="g-footer-bar">
-        <div class="g-footer-left"></div>
-        <div class="g-footer-right">
-          <.link navigate={~p"/decisions/#{@adr.id}"} class="g-btn g-btn-ghost">
-            Cancel
-          </.link>
-          <button type="submit" class="g-btn g-btn-primary">Save changes</button>
-        </div>
-      </div>
-    </form>
+      </form>
+    </div>
     """
   end
 end

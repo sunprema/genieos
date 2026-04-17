@@ -166,120 +166,127 @@ defmodule GenieosWeb.AgentsLive.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="g-page-header">
-      <div>
-        <div class="g-page-title">Agents</div>
-        <div class="g-page-sub">Registered AI agents and their compliance status</div>
-      </div>
-      <button type="button" class="g-btn g-btn-primary" phx-click="open_register">
-        Register agent
-      </button>
-    </div>
+    <div class="g-topbar">
+      <span class="g-topbar-title">Agents</span>
 
-    <div :if={@agents == []} class="g-empty-state">
-      No agents registered yet.
-      <button
-        type="button"
-        class="g-btn g-btn-secondary"
-        style="margin-top:12px"
-        phx-click="open_register"
-      >
-        Register your first agent
-      </button>
-    </div>
-
-    <%!-- Register agent modal --%>
-    <div :if={@register_open} class="g-modal-overlay">
-      <div class="g-modal" phx-window-keydown="close_register" phx-key="Escape">
-        <div class="g-modal-header">
-          <div class="g-modal-title">Register agent</div>
-          <button type="button" class="g-modal-close" phx-click="close_register">✕</button>
-        </div>
-        <div class="g-modal-body">
-          <div class="g-info-box" style="margin-bottom:16px">
-            <div class="g-info-box-body">
-              The <strong>External ID</strong>
-              doubles as the bearer token. Paste it into
-              <code>Authorization: Bearer &lt;external_id&gt;</code>
-              in your MCP client config.
-            </div>
-          </div>
-          <form phx-submit="register_agent">
-            <div class="g-field">
-              <label class="g-field-label">External ID <span class="g-field-req">*</span></label>
-              <input
-                type="text"
-                name="external_id"
-                class="g-input"
-                value={@register_params["external_id"]}
-                placeholder="e.g. cursor-agent-prod"
-                autofocus
-              />
-              <div class="g-field-hint">Used as the bearer token in MCP calls.</div>
-            </div>
-            <div class="g-field">
-              <label class="g-field-label">Role</label>
-              <select name="role" class="g-select">
-                <option value="junior_patcher">Junior patcher</option>
-                <option value="code_reviewer">Code reviewer</option>
-                <option value="senior_architect">Senior architect</option>
-                <option value="devops">DevOps</option>
-              </select>
-            </div>
-            <div :if={@register_errors != []} class="g-field-error" style="margin-bottom:12px">
-              <div :for={err <- @register_errors}>{err}</div>
-            </div>
-            <div style="display:flex;gap:8px;justify-content:flex-end">
-              <button type="button" class="g-btn g-btn-ghost" phx-click="close_register">
-                Cancel
-              </button>
-              <button type="submit" class="g-btn g-btn-primary">Register</button>
-            </div>
-          </form>
-        </div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="g-btn g-btn-primary" phx-click="open_register">
+          Register agent
+        </button>
       </div>
     </div>
-
-    <div :if={@agents != []} class="g-agent-table">
-      <div class="g-agent-table-head">
-        <div></div>
-        <div>Agent ID</div>
-        <div>Role</div>
-        <div>Queries 24h</div>
-        <div>Compliance</div>
-        <div>Last active</div>
-      </div>
-      <div
-        :for={agent <- @agents}
-        class="g-agent-table-row"
-        phx-click="open_slide_over"
-        phx-value-id={agent.id}
-      >
+    <div class="g-body">
+      <div class="g-page-header">
         <div>
-          <div
-            class="g-status-dot"
-            style={"background:#{status_color(agent.status)}"}
-            title={status_label(agent.status)}
-          >
+          <div class="g-page-title"></div>
+          <div class="g-page-sub">Registered AI agents and their compliance status</div>
+        </div>
+      </div>
+
+      <div :if={@agents == []} class="g-empty-state">
+        No agents registered yet.
+        <button
+          type="button"
+          class="g-btn g-btn-secondary"
+          style="margin-top:12px"
+          phx-click="open_register"
+        >
+          Register your first agent
+        </button>
+      </div>
+
+      <%!-- Register agent modal --%>
+      <div :if={@register_open} class="g-modal-overlay">
+        <div class="g-modal" phx-window-keydown="close_register" phx-key="Escape">
+          <div class="g-modal-header">
+            <div class="g-modal-title">Register agent</div>
+            <button type="button" class="g-modal-close" phx-click="close_register">✕</button>
+          </div>
+          <div class="g-modal-body">
+            <div class="g-info-box" style="margin-bottom:16px">
+              <div class="g-info-box-body">
+                The <strong>External ID</strong>
+                doubles as the bearer token. Paste it into
+                <code>Authorization: Bearer &lt;external_id&gt;</code>
+                in your MCP client config.
+              </div>
+            </div>
+            <form phx-submit="register_agent">
+              <div class="g-field">
+                <label class="g-field-label">External ID <span class="g-field-req">*</span></label>
+                <input
+                  type="text"
+                  name="external_id"
+                  class="g-input"
+                  value={@register_params["external_id"]}
+                  placeholder="e.g. cursor-agent-prod"
+                  autofocus
+                />
+                <div class="g-field-hint">Used as the bearer token in MCP calls.</div>
+              </div>
+              <div class="g-field">
+                <label class="g-field-label">Role</label>
+                <select name="role" class="g-select">
+                  <option value="junior_patcher">Junior patcher</option>
+                  <option value="code_reviewer">Code reviewer</option>
+                  <option value="senior_architect">Senior architect</option>
+                  <option value="devops">DevOps</option>
+                </select>
+              </div>
+              <div :if={@register_errors != []} class="g-field-error" style="margin-bottom:12px">
+                <div :for={err <- @register_errors}>{err}</div>
+              </div>
+              <div style="display:flex;gap:8px;justify-content:flex-end">
+                <button type="button" class="g-btn g-btn-ghost" phx-click="close_register">
+                  Cancel
+                </button>
+                <button type="submit" class="g-btn g-btn-primary">Register</button>
+              </div>
+            </form>
           </div>
         </div>
-        <div class="g-mono g-agent-id">{agent.external_id}</div>
-        <div class="g-agent-role">{role_label(agent.role)}</div>
-        <div class="g-agent-queries">{agent.queries_24h}</div>
-        <div class="g-agent-compliance">
-          <div class="g-compliance-bar-track">
+      </div>
+
+      <div :if={@agents != []} class="g-agent-table">
+        <div class="g-agent-table-head">
+          <div></div>
+          <div>Agent ID</div>
+          <div>Role</div>
+          <div>Queries 24h</div>
+          <div>Compliance</div>
+          <div>Last active</div>
+        </div>
+        <div
+          :for={agent <- @agents}
+          class="g-agent-table-row"
+          phx-click="open_slide_over"
+          phx-value-id={agent.id}
+        >
+          <div>
             <div
-              class="g-compliance-bar-fill"
-              style={"width:#{min(compliance_pct(agent), 100)}%"}
+              class="g-status-dot"
+              style={"background:#{status_color(agent.status)}"}
+              title={status_label(agent.status)}
             >
             </div>
           </div>
-          <span class="g-compliance-pct">{compliance_pct(agent)}%</span>
+          <div class="g-mono g-agent-id">{agent.external_id}</div>
+          <div class="g-agent-role">{role_label(agent.role)}</div>
+          <div class="g-agent-queries">{agent.queries_24h}</div>
+          <div class="g-agent-compliance">
+            <div class="g-compliance-bar-track">
+              <div
+                class="g-compliance-bar-fill"
+                style={"width:#{min(compliance_pct(agent), 100)}%"}
+              >
+              </div>
+            </div>
+            <span class="g-compliance-pct">{compliance_pct(agent)}%</span>
+          </div>
+          <div class="g-agent-last-active">{relative_time(agent.last_seen_at)}</div>
         </div>
-        <div class="g-agent-last-active">{relative_time(agent.last_seen_at)}</div>
       </div>
     </div>
-
     <.live_component
       :if={@slide_over_open && @selected_agent != nil}
       module={GenieosWeb.AgentsLive.SlideOver}

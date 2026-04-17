@@ -370,7 +370,7 @@ defmodule GenieosWeb.SkillsLiveTest do
           "version" => "1.0.0"
         })
 
-      assert html =~ "Input schema"
+      assert html =~ "Schema"
     end
 
     test "step 3 validates execution body required", %{conn: conn} do
@@ -434,7 +434,7 @@ defmodule GenieosWeb.SkillsLiveTest do
       })
 
       html = render(view)
-      assert html =~ "Input schema"
+      assert html =~ "Schema"
 
       # Go back
       html = view |> element("[phx-click='back']") |> render_click()

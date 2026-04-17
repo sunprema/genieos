@@ -79,111 +79,113 @@ defmodule GenieosWeb.DecisionsLive.Show do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="g-breadcrumb">
-      <.link navigate={~p"/decisions"} class="g-crumb">Decisions</.link>
-      <span class="g-sep">›</span>
-      <span class="g-crumb g-crumb-current">{adr_short_id(@adr)}</span>
-    </div>
+    <div class="g-body">
+      <div class="g-breadcrumb">
+        <.link navigate={~p"/decisions"} class="g-crumb">Decisions</.link>
+        <span class="g-sep">›</span>
+        <span class="g-crumb g-crumb-current">{adr_short_id(@adr)}</span>
+      </div>
 
-    <div :if={@adr.locked} class="g-locked-banner">
-      <svg viewBox="0 0 16 16" fill="none" style="width:13px;height:13px;flex-shrink:0">
-        <rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" stroke-width="1.2" />
-        <path
-          d="M5 7V5a3 3 0 0 1 6 0v2"
-          stroke="currentColor"
-          stroke-width="1.2"
-          stroke-linecap="round"
-        />
-      </svg>
-      This decision is locked. It cannot be edited until unlocked.
-    </div>
+      <div :if={@adr.locked} class="g-locked-banner">
+        <svg viewBox="0 0 16 16" fill="none" style="width:13px;height:13px;flex-shrink:0">
+          <rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" stroke-width="1.2" />
+          <path
+            d="M5 7V5a3 3 0 0 1 6 0v2"
+            stroke="currentColor"
+            stroke-width="1.2"
+            stroke-linecap="round"
+          />
+        </svg>
+        This decision is locked. It cannot be edited until unlocked.
+      </div>
 
-    <div class="g-detail-header">
-      <div>
-        <div class="g-detail-id">{adr_short_id(@adr)}</div>
-        <div class="g-detail-title">{@adr.title}</div>
-        <div class="g-detail-meta">
-          <span :if={@adr.module} class="g-detail-module">{@adr.module}</span>
-          <span :if={@adr.author}>by {@adr.author}</span>
+      <div class="g-detail-header">
+        <div>
+          <div class="g-detail-id">{adr_short_id(@adr)}</div>
+          <div class="g-detail-title">{@adr.title}</div>
+          <div class="g-detail-meta">
+            <span :if={@adr.module} class="g-detail-module">{@adr.module}</span>
+            <span :if={@adr.author}>by {@adr.author}</span>
+          </div>
+          <div :if={@adr.tags != []} class="g-detail-tags">
+            <span :for={tag <- @adr.tags} class="g-tag-pill">{tag}</span>
+          </div>
         </div>
-        <div :if={@adr.tags != []} class="g-detail-tags">
-          <span :for={tag <- @adr.tags} class="g-tag-pill">{tag}</span>
+        <div class="g-detail-actions">
+          <span class={"g-badge g-badge-#{@adr.status}"}>{status_label(@adr.status)}</span>
+          <button
+            :if={@adr.status == :proposed}
+            phx-click="accept"
+            class="g-btn g-btn-success"
+            data-confirm="Accept this decision?"
+          >
+            Accept
+          </button>
+          <.link
+            :if={not @adr.locked}
+            navigate={~p"/decisions/#{@adr.id}/edit"}
+            class="g-btn g-btn-secondary"
+          >
+            Edit
+          </.link>
+          <button
+            :if={@adr.status not in [:deprecated, :superseded]}
+            phx-click="destroy"
+            class="g-btn g-btn-danger"
+            data-confirm="Deprecate this decision?"
+          >
+            Deprecate
+          </button>
         </div>
       </div>
-      <div class="g-detail-actions">
-        <span class={"g-badge g-badge-#{@adr.status}"}>{status_label(@adr.status)}</span>
-        <button
-          :if={@adr.status == :proposed}
-          phx-click="accept"
-          class="g-btn g-btn-success"
-          data-confirm="Accept this decision?"
+
+      <div class="g-detail-body">
+        <div class="g-detail-section">
+          <div class="g-detail-section-label">Decision</div>
+          <div class="g-detail-section-body">{@adr.decision_statement}</div>
+        </div>
+
+        <div class="g-detail-section">
+          <div class="g-detail-section-label">Rationale</div>
+          <div class="g-detail-section-body">{@adr.rationale}</div>
+        </div>
+
+        <div
+          :if={@adr.alternatives_considered && @adr.alternatives_considered != ""}
+          class="g-detail-section"
         >
-          Accept
-        </button>
-        <.link
-          :if={not @adr.locked}
-          navigate={~p"/decisions/#{@adr.id}/edit"}
-          class="g-btn g-btn-secondary"
+          <div class="g-detail-section-label">Alternatives considered</div>
+          <div class="g-detail-section-body">{@adr.alternatives_considered}</div>
+        </div>
+
+        <div
+          :if={@adr.positive_consequences && @adr.positive_consequences != ""}
+          class="g-detail-section"
         >
-          Edit
-        </.link>
-        <button
-          :if={@adr.status not in [:deprecated, :superseded]}
-          phx-click="destroy"
-          class="g-btn g-btn-danger"
-          data-confirm="Deprecate this decision?"
+          <div class="g-detail-section-label">Positive consequences</div>
+          <div class="g-detail-section-body">{@adr.positive_consequences}</div>
+        </div>
+
+        <div
+          :if={@adr.negative_consequences && @adr.negative_consequences != ""}
+          class="g-detail-section"
         >
-          Deprecate
-        </button>
-      </div>
-    </div>
+          <div class="g-detail-section-label">Negative consequences</div>
+          <div class="g-detail-section-body">{@adr.negative_consequences}</div>
+        </div>
 
-    <div class="g-detail-body">
-      <div class="g-detail-section">
-        <div class="g-detail-section-label">Decision</div>
-        <div class="g-detail-section-body">{@adr.decision_statement}</div>
-      </div>
-
-      <div class="g-detail-section">
-        <div class="g-detail-section-label">Rationale</div>
-        <div class="g-detail-section-body">{@adr.rationale}</div>
+        <div :if={@adr.links != []} class="g-detail-section">
+          <div class="g-detail-section-label">Links</div>
+          <ul class="g-detail-links">
+            <li :for={link <- @adr.links}>{link}</li>
+          </ul>
+        </div>
       </div>
 
-      <div
-        :if={@adr.alternatives_considered && @adr.alternatives_considered != ""}
-        class="g-detail-section"
-      >
-        <div class="g-detail-section-label">Alternatives considered</div>
-        <div class="g-detail-section-body">{@adr.alternatives_considered}</div>
+      <div class="g-detail-section g-governed-skills-section">
+        <div class="g-detail-section-label">Governed skills</div>
+        <.impact_graph adr={@adr} edges={@impact_edges} />
       </div>
-
-      <div
-        :if={@adr.positive_consequences && @adr.positive_consequences != ""}
-        class="g-detail-section"
-      >
-        <div class="g-detail-section-label">Positive consequences</div>
-        <div class="g-detail-section-body">{@adr.positive_consequences}</div>
-      </div>
-
-      <div
-        :if={@adr.negative_consequences && @adr.negative_consequences != ""}
-        class="g-detail-section"
-      >
-        <div class="g-detail-section-label">Negative consequences</div>
-        <div class="g-detail-section-body">{@adr.negative_consequences}</div>
-      </div>
-
-      <div :if={@adr.links != []} class="g-detail-section">
-        <div class="g-detail-section-label">Links</div>
-        <ul class="g-detail-links">
-          <li :for={link <- @adr.links}>{link}</li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="g-detail-section g-governed-skills-section">
-      <div class="g-detail-section-label">Governed skills</div>
-      <.impact_graph adr={@adr} edges={@impact_edges} />
     </div>
     """
   end

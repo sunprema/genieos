@@ -70,110 +70,117 @@ defmodule GenieosWeb.SkillsLive.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="g-page-header">
-      <div>
-        <div class="g-page-title">Skill Library</div>
-        <div class="g-page-sub">Certified workflow procedures available to agents</div>
-      </div>
-      <.link navigate={~p"/skills/new"} class="g-btn g-btn-primary">
-        + New Skill
-      </.link>
-    </div>
+    <div class="g-topbar">
+      <span class="g-topbar-title">Skill Library</span>
 
-    <div class="g-toolbar">
-      <div class="g-filter-pills">
-        <button
-          class={["g-filter-pill", if(@active_filter == "all", do: "active")]}
-          phx-click="filter"
-          phx-value-status="all"
-        >
-          All <span class="g-filter-count">{length(@all_skills)}</span>
-        </button>
-        <button
-          class={["g-filter-pill", if(@active_filter == "certified", do: "active")]}
-          phx-click="filter"
-          phx-value-status="certified"
-        >
-          Certified
-          <span class="g-filter-count">
-            {Enum.count(@all_skills, &(&1.status == :certified))}
-          </span>
-        </button>
-        <button
-          class={["g-filter-pill", if(@active_filter == "review", do: "active")]}
-          phx-click="filter"
-          phx-value-status="review"
-        >
-          Review
-          <span class="g-filter-count">
-            {Enum.count(@all_skills, &(&1.status == :review))}
-          </span>
-        </button>
-        <button
-          class={["g-filter-pill", if(@active_filter == "pending", do: "active")]}
-          phx-click="filter"
-          phx-value-status="pending"
-        >
-          Pending
-          <span class="g-filter-count">
-            {Enum.count(@all_skills, &(&1.status == :pending))}
-          </span>
-        </button>
-        <button
-          class={["g-filter-pill", if(@active_filter == "rejected", do: "active")]}
-          phx-click="filter"
-          phx-value-status="rejected"
-        >
-          Rejected
-          <span class="g-filter-count">
-            {Enum.count(@all_skills, &(&1.status == :rejected))}
-          </span>
-        </button>
+      <div style="display:flex;gap:8px;">
+        <.link navigate={~p"/skills/new"} class="g-btn g-btn-primary">
+          + New Skill
+        </.link>
       </div>
     </div>
-
-    <div :if={@filtered_skills == []} class="g-empty-state">
-      No skills match the current filter.
-    </div>
-
-    <div class="g-skill-grid">
-      <.link
-        :for={skill <- @filtered_skills}
-        navigate={~p"/skills/#{skill.id}"}
-        class="g-skill-card"
-      >
-        <div class="g-skill-card-header">
-          <div class="g-skill-card-name">{skill.name}</div>
-          <div class="g-skill-card-badges">
-            <span class={"g-badge g-badge-#{skill.status}"}>{status_label(skill.status)}</span>
-            <span class={"g-badge g-badge-risk-#{skill.risk}"}>{risk_label(skill.risk)}</span>
-          </div>
+    <div class="g-body">
+      <div class="g-page-header">
+        <div>
+          <div class="g-page-sub">Certified workflow procedures available to agents</div>
         </div>
-        <div class="g-skill-card-body">
-          <div class="g-skill-card-desc">{skill.description}</div>
-          <div class="g-skill-card-meta">
-            <span class="g-skill-card-version">v{skill.version}</span>
-            <span class="g-skill-card-type">{exec_type_label(skill.execution_type)}</span>
-          </div>
-          <div class="g-skill-card-stats">
-            <div class="g-skill-stat">
-              <span class="g-skill-stat-label">Executions</span>
-              <span class="g-skill-stat-value">{skill.executions}</span>
-            </div>
-            <div class="g-skill-stat">
-              <span class="g-skill-stat-label">Success rate</span>
-              <span class="g-skill-stat-value">{success_rate_pct(skill)}%</span>
-            </div>
-          </div>
-          <div class="g-success-bar-track">
-            <div
-              class="g-success-bar-fill"
-              style={"width:#{success_rate_pct(skill)}%"}
-            >
-            </div>
-          </div>
+      </div>
+
+      <div class="g-toolbar">
+        <div class="g-filter-pills">
+          <button
+            class={["g-filter-pill", if(@active_filter == "all", do: "active")]}
+            phx-click="filter"
+            phx-value-status="all"
+          >
+            All <span class="g-filter-count">{length(@all_skills)}</span>
+          </button>
+          <button
+            class={["g-filter-pill", if(@active_filter == "certified", do: "active")]}
+            phx-click="filter"
+            phx-value-status="certified"
+          >
+            Certified
+            <span class="g-filter-count">
+              {Enum.count(@all_skills, &(&1.status == :certified))}
+            </span>
+          </button>
+          <button
+            class={["g-filter-pill", if(@active_filter == "review", do: "active")]}
+            phx-click="filter"
+            phx-value-status="review"
+          >
+            Review
+            <span class="g-filter-count">
+              {Enum.count(@all_skills, &(&1.status == :review))}
+            </span>
+          </button>
+          <button
+            class={["g-filter-pill", if(@active_filter == "pending", do: "active")]}
+            phx-click="filter"
+            phx-value-status="pending"
+          >
+            Pending
+            <span class="g-filter-count">
+              {Enum.count(@all_skills, &(&1.status == :pending))}
+            </span>
+          </button>
+          <button
+            class={["g-filter-pill", if(@active_filter == "rejected", do: "active")]}
+            phx-click="filter"
+            phx-value-status="rejected"
+          >
+            Rejected
+            <span class="g-filter-count">
+              {Enum.count(@all_skills, &(&1.status == :rejected))}
+            </span>
+          </button>
         </div>
-      </.link>
+      </div>
+
+      <div :if={@filtered_skills == []} class="g-empty-state">
+        No skills match the current filter.
+      </div>
+
+      <div class="g-skill-grid">
+        <.link
+          :for={skill <- @filtered_skills}
+          navigate={~p"/skills/#{skill.id}"}
+          class="g-skill-card"
+        >
+          <div class="g-skill-card-header">
+            <div class="g-skill-card-name">{skill.name}</div>
+            <div class="g-skill-card-badges">
+              <span class={"g-badge g-badge-#{skill.status}"}>{status_label(skill.status)}</span>
+              <span class={"g-badge g-badge-risk-#{skill.risk}"}>{risk_label(skill.risk)}</span>
+            </div>
+          </div>
+          <div class="g-skill-card-body">
+            <div class="g-skill-card-desc">{skill.description}</div>
+            <div class="g-skill-card-meta">
+              <span class="g-skill-card-version">v{skill.version}</span>
+              <span class="g-skill-card-type">{exec_type_label(skill.execution_type)}</span>
+            </div>
+            <div class="g-skill-card-stats">
+              <div class="g-skill-stat">
+                <span class="g-skill-stat-label">Executions</span>
+                <span class="g-skill-stat-value">{skill.executions}</span>
+              </div>
+              <div class="g-skill-stat">
+                <span class="g-skill-stat-label">Success rate</span>
+                <span class="g-skill-stat-value">{success_rate_pct(skill)}%</span>
+              </div>
+            </div>
+            <div class="g-success-bar-track">
+              <div
+                class="g-success-bar-fill"
+                style={"width:#{success_rate_pct(skill)}%"}
+              >
+              </div>
+            </div>
+          </div>
+        </.link>
+      </div>
     </div>
     """
   end

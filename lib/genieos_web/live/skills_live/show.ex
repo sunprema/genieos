@@ -184,151 +184,166 @@ defmodule GenieosWeb.SkillsLive.Show do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="g-breadcrumb">
-      <.link navigate={~p"/skills"} class="g-crumb">Skills</.link>
-      <span class="g-sep">›</span>
-      <span class="g-crumb g-crumb-current">{@skill.name}</span>
+    <div class="g-topbar">
+      <span class="g-topbar-title">Skills</span>
     </div>
+    <div class="g-body">
+      <div class="g-breadcrumb">
+        <.link navigate={~p"/skills"} class="g-crumb">Skills</.link>
+        <span class="g-sep">›</span>
+        <span class="g-crumb g-crumb-current">{@skill.name}</span>
+      </div>
 
-    <div class="g-detail-header">
-      <div>
-        <div class="g-detail-title">{@skill.name}</div>
-        <div class="g-detail-meta">
-          <span class="g-detail-module">v{@skill.version}</span>
-          <span>{exec_type_label(@skill.execution_type)}</span>
+      <div class="g-detail-header">
+        <div>
+          <div class="g-detail-title">{@skill.name}</div>
+          <div class="g-detail-meta">
+            <span class="g-detail-module">v{@skill.version}</span>
+            <span :if={@skill.skill_type == :context}>Context</span>
+            <span :if={@skill.skill_type != :context}>{exec_type_label(@skill.execution_type)}</span>
+          </div>
+          <div style="margin-top:8px">{@skill.description}</div>
         </div>
-        <div style="margin-top:8px">{@skill.description}</div>
-      </div>
-      <div class="g-detail-actions">
-        <span class={"g-badge g-badge-#{@skill.status}"}>{status_label(@skill.status)}</span>
-        <span class={"g-badge g-badge-risk-#{@skill.risk}"}>{risk_label(@skill.risk)}</span>
-        <button
-          :if={@skill.status in [:pending, :review]}
-          phx-click="certify"
-          class="g-btn g-btn-success"
-          data-confirm="Certify this skill?"
-        >
-          Certify
-        </button>
-        <button
-          :if={@skill.status not in [:rejected, :deprecated]}
-          phx-click="show_reject_form"
-          class="g-btn g-btn-danger"
-        >
-          Reject
-        </button>
-      </div>
-    </div>
-
-    <div :if={@reject_form_open} class="g-info-box" style="margin-bottom:16px">
-      <div class="g-field">
-        <label class="g-field-label">Rejection reason <span class="g-field-req">*</span></label>
-        <input
-          type="text"
-          class="g-input"
-          value={@rejection_reason}
-          phx-keyup="update_rejection_reason"
-          phx-value-reason=""
-          phx-debounce="200"
-          placeholder="Explain why this skill is being rejected…"
-          name="reason"
-        />
-      </div>
-      <div style="display:flex;gap:8px;margin-top:10px">
-        <button phx-click="reject" class="g-btn g-btn-danger">Confirm reject</button>
-        <button phx-click="hide_reject_form" class="g-btn g-btn-ghost">Cancel</button>
-      </div>
-    </div>
-
-    <div class="g-detail-body">
-      <%!-- Execution stats --%>
-      <div class="g-detail-section">
-        <div class="g-detail-section-label">Execution stats</div>
-        <div class="g-skill-stats-row">
-          <div class="g-skill-stat-card">
-            <div class="g-skill-stat-value">{@skill.executions}</div>
-            <div class="g-skill-stat-label">Total executions</div>
-          </div>
-          <div class="g-skill-stat-card">
-            <div class="g-skill-stat-value">{success_rate_pct(@skill)}%</div>
-            <div class="g-skill-stat-label">Success rate</div>
-          </div>
-          <div class="g-skill-stat-card">
-            <div class="g-skill-stat-value">{@skill.timeout_ms}ms</div>
-            <div class="g-skill-stat-label">Timeout</div>
-          </div>
-        </div>
-      </div>
-
-      <%!-- Input schema --%>
-      <div class="g-detail-section">
-        <div class="g-detail-section-label">Input schema</div>
-        <pre class="g-code-block">{Jason.encode!(@skill.input_schema, pretty: true)}</pre>
-      </div>
-
-      <%!-- Governance edges panel --%>
-      <div class="g-detail-section">
-        <div
-          class="g-detail-section-label"
-          style="display:flex;align-items:center;justify-content:space-between"
-        >
-          <span>Governance rules ({length(@edges)})</span>
+        <div class="g-detail-actions">
+          <span class={"g-badge g-badge-#{@skill.status}"}>{status_label(@skill.status)}</span>
+          <span class={"g-badge g-badge-risk-#{@skill.risk}"}>{risk_label(@skill.risk)}</span>
           <button
-            type="button"
-            class="g-btn g-btn-secondary"
-            phx-click="open_modal"
+            :if={@skill.status in [:pending, :review]}
+            phx-click="certify"
+            class="g-btn g-btn-success"
+            data-confirm="Certify this skill?"
           >
-            + Add rule
+            Certify
+          </button>
+          <button
+            :if={@skill.status not in [:rejected, :deprecated]}
+            phx-click="show_reject_form"
+            class="g-btn g-btn-danger"
+          >
+            Reject
           </button>
         </div>
+      </div>
 
-        <div :if={@edges == []} class="g-empty-state" style="padding:20px 0">
-          No governance rules. Add a rule to enforce decision constraints on this skill.
-        </div>
-
-        <div :if={@edges != []} class="g-edge-list">
-          <.live_component
-            :for={edge <- @edges}
-            module={GenieosWeb.SkillsLive.EdgeRow}
-            id={"edge-row-#{edge.id}"}
-            edge={edge}
-            adr={@adr_map[edge.source_id]}
-            skill={@skill}
+      <div :if={@reject_form_open} class="g-info-box" style="margin-bottom:16px">
+        <div class="g-field">
+          <label class="g-field-label">Rejection reason <span class="g-field-req">*</span></label>
+          <input
+            type="text"
+            class="g-input"
+            value={@rejection_reason}
+            phx-keyup="update_rejection_reason"
+            phx-value-reason=""
+            phx-debounce="200"
+            placeholder="Explain why this skill is being rejected…"
+            name="reason"
           />
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button phx-click="reject" class="g-btn g-btn-danger">Confirm reject</button>
+          <button phx-click="hide_reject_form" class="g-btn g-btn-ghost">Cancel</button>
         </div>
       </div>
 
-      <%!-- Execution history --%>
-      <div class="g-detail-section">
-        <div class="g-detail-section-label">Execution history (last 20)</div>
-        <div :if={@audit_entries == []} class="g-empty-state" style="padding:20px 0">
-          No execution history yet.
+      <div class="g-detail-body">
+        <%!-- Context skill: full-width guidance --%>
+        <div :if={@skill.skill_type == :context and @skill.guidance} class="g-detail-section">
+          <div class="g-detail-section-label">Guidance document</div>
+          <div class="g-prose">{Phoenix.HTML.raw(MDEx.to_html!(@skill.guidance))}</div>
         </div>
-        <div :if={@audit_entries != []} class="g-audit-table">
-          <div class="g-audit-table-head">
-            <div>Outcome</div>
-            <div>Agent</div>
-            <div>Governed by</div>
-            <div>Latency</div>
-            <div>When</div>
+
+        <%!-- Execution skills: stats + guidance + schema --%>
+        <div :if={@skill.skill_type != :context} class="g-detail-section">
+          <div class="g-detail-section-label">Execution stats</div>
+          <div class="g-skill-stats-row">
+            <div class="g-skill-stat-card">
+              <div class="g-skill-stat-value">{@skill.executions}</div>
+              <div class="g-skill-stat-label">Total executions</div>
+            </div>
+            <div class="g-skill-stat-card">
+              <div class="g-skill-stat-value">{success_rate_pct(@skill)}%</div>
+              <div class="g-skill-stat-label">Success rate</div>
+            </div>
+            <div class="g-skill-stat-card">
+              <div class="g-skill-stat-value">{@skill.timeout_ms || "—"}ms</div>
+              <div class="g-skill-stat-label">Timeout</div>
+            </div>
           </div>
-          <div :for={entry <- @audit_entries} class="g-audit-table-row">
-            <div>
-              <span class={"g-badge g-badge-#{entry.outcome}"}>{outcome_label(entry.outcome)}</span>
+        </div>
+
+        <div :if={@skill.skill_type != :context and @skill.guidance} class="g-detail-section">
+          <div class="g-detail-section-label">Guidance</div>
+          <div class="g-prose">{Phoenix.HTML.raw(MDEx.to_html!(@skill.guidance))}</div>
+        </div>
+
+        <div :if={@skill.skill_type != :context} class="g-detail-section">
+          <div class="g-detail-section-label">Input schema</div>
+          <pre class="g-code-block">{Jason.encode!(@skill.input_schema, pretty: true)}</pre>
+        </div>
+
+        <%!-- Governance edges panel --%>
+        <div class="g-detail-section">
+          <div
+            class="g-detail-section-label"
+            style="display:flex;align-items:center;justify-content:space-between"
+          >
+            <span>Governance rules ({length(@edges)})</span>
+            <button
+              type="button"
+              class="g-btn g-btn-secondary"
+              phx-click="open_modal"
+            >
+              + Add rule
+            </button>
+          </div>
+
+          <div :if={@edges == []} class="g-empty-state" style="padding:20px 0">
+            No governance rules. Add a rule to enforce decision constraints on this skill.
+          </div>
+
+          <div :if={@edges != []} class="g-edge-list">
+            <.live_component
+              :for={edge <- @edges}
+              module={GenieosWeb.SkillsLive.EdgeRow}
+              id={"edge-row-#{edge.id}"}
+              edge={edge}
+              adr={@adr_map[edge.source_id]}
+              skill={@skill}
+            />
+          </div>
+        </div>
+
+        <%!-- Execution history --%>
+        <div class="g-detail-section">
+          <div class="g-detail-section-label">Execution history (last 20)</div>
+          <div :if={@audit_entries == []} class="g-empty-state" style="padding:20px 0">
+            No execution history yet.
+          </div>
+          <div :if={@audit_entries != []} class="g-audit-table">
+            <div class="g-audit-table-head">
+              <div>Outcome</div>
+              <div>Agent</div>
+              <div>Governed by</div>
+              <div>Latency</div>
+              <div>When</div>
             </div>
-            <div class="g-mono">{entry.agent_id && String.slice(entry.agent_id, 0, 12)}</div>
-            <div style="font-size:11px;color:var(--g-text-tertiary)">
-              {Enum.join(entry.governed_by, ", ")}
-            </div>
-            <div>{entry.latency_ms && "#{entry.latency_ms}ms"}</div>
-            <div style="font-size:11px;color:var(--g-text-tertiary)">
-              {Calendar.strftime(entry.inserted_at, "%b %d %H:%M")}
+            <div :for={entry <- @audit_entries} class="g-audit-table-row">
+              <div>
+                <span class={"g-badge g-badge-#{entry.outcome}"}>{outcome_label(entry.outcome)}</span>
+              </div>
+              <div class="g-mono">{entry.agent_id && String.slice(entry.agent_id, 0, 12)}</div>
+              <div style="font-size:11px;color:var(--g-text-tertiary)">
+                {Enum.join(entry.governed_by, ", ")}
+              </div>
+              <div>{entry.latency_ms && "#{entry.latency_ms}ms"}</div>
+              <div style="font-size:11px;color:var(--g-text-tertiary)">
+                {Calendar.strftime(entry.inserted_at, "%b %d %H:%M")}
+              </div>
             </div>
           </div>
         </div>
       </div>
     </div>
-
     <.live_component
       module={GenieosWeb.SkillsLive.EdgeModal}
       id="edge-modal"

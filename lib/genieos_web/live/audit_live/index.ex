@@ -159,121 +159,131 @@ defmodule GenieosWeb.AuditLive.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="g-page-header">
-      <div>
-        <div class="g-page-title">Audit Log</div>
-        <div class="g-page-sub">All agent actions and governance outcomes</div>
-      </div>
+    <div class="g-topbar">
+      <span class="g-topbar-title">Audit Log</span>
     </div>
-
-    <div class="g-toolbar g-audit-toolbar">
-      <div class="g-audit-filters">
-        <select
-          class="g-select g-select-sm"
-          phx-change="filter"
-          name="agent_id"
-          value={@filters["agent_id"]}
-        >
-          <option value="all">All agents</option>
-          <option :for={agent <- @agents} value={agent.id} selected={@filters["agent_id"] == agent.id}>
-            {agent.external_id}
-          </option>
-        </select>
-
-        <select
-          class="g-select g-select-sm"
-          phx-change="filter"
-          name="action"
-          value={@filters["action"]}
-        >
-          <option value="all">All actions</option>
-          <option value="query" selected={@filters["action"] == "query"}>Query</option>
-          <option value="execute" selected={@filters["action"] == "execute"}>Execute</option>
-          <option value="propose" selected={@filters["action"] == "propose"}>Propose</option>
-        </select>
-
-        <select
-          class="g-select g-select-sm"
-          phx-change="filter"
-          name="outcome"
-          value={@filters["outcome"]}
-        >
-          <option value="all">All outcomes</option>
-          <option value="success" selected={@filters["outcome"] == "success"}>Success</option>
-          <option value="followed" selected={@filters["outcome"] == "followed"}>Followed</option>
-          <option value="flagged" selected={@filters["outcome"] == "flagged"}>Flagged</option>
-          <option value="denied" selected={@filters["outcome"] == "denied"}>Denied</option>
-          <option value="ignored" selected={@filters["outcome"] == "ignored"}>Ignored</option>
-        </select>
-
-        <input
-          type="date"
-          class="g-input g-input-sm"
-          name="from"
-          value={@filters["from"]}
-          phx-change="filter"
-          phx-debounce="500"
-          placeholder="From"
-        />
-        <input
-          type="date"
-          class="g-input g-input-sm"
-          name="to"
-          value={@filters["to"]}
-          phx-change="filter"
-          phx-debounce="500"
-          placeholder="To"
-        />
-
-        <button
-          type="button"
-          class="g-btn g-btn-ghost"
-          phx-click="clear_filters"
-          style="font-size:11px;padding:4px 10px"
-        >
-          Clear
-        </button>
-      </div>
-    </div>
-
-    <div class="g-audit-log-table">
-      <div class="g-audit-log-head">
-        <div>Outcome</div>
-        <div>Agent</div>
-        <div>Action</div>
-        <div>Target</div>
-        <div>Governed by</div>
-        <div>Latency</div>
-        <div>When</div>
-      </div>
-      <div id="audit-entries" phx-update="stream">
-        <div
-          :for={{dom_id, entry} <- @streams.audit_entries}
-          id={dom_id}
-          class="g-audit-log-row"
-        >
-          <div>
-            <span class={"g-badge g-badge-#{entry.outcome}"}>
-              {outcome_label(entry.outcome)}
-            </span>
-          </div>
-          <div class="g-mono" style="font-size:11px">
-            {entry.agent_id && String.slice(to_string(entry.agent_id), 0, 12)}
-          </div>
-          <div style="font-size:11px;color:var(--g-text-tertiary)">{action_label(entry.action)}</div>
-          <div class="g-mono" style="font-size:11px">{String.slice(entry.target_id, 0, 16)}</div>
-          <div style="font-size:10px;color:var(--g-text-tertiary)">
-            {Enum.join(entry.governed_by, ", ")}
-          </div>
-          <div style="font-size:11px">{entry.latency_ms && "#{entry.latency_ms}ms"}</div>
-          <div style="font-size:11px;color:var(--g-text-tertiary)">
-            {Calendar.strftime(entry.inserted_at, "%b %d %H:%M")}
-          </div>
+    <div class="g-body">
+      <div class="g-page-header">
+        <div>
+          <div class="g-page-sub">All agent actions and governance outcomes</div>
         </div>
       </div>
 
-      <div :if={@no_entries} class="g-empty-state" style="padding:40px;text-align:center">
-        No audit entries match the current filters.
+      <div class="g-toolbar g-audit-toolbar">
+        <div class="g-audit-filters">
+          <select
+            class="g-select g-select-sm"
+            phx-change="filter"
+            name="agent_id"
+            value={@filters["agent_id"]}
+          >
+            <option value="all">All agents</option>
+            <option
+              :for={agent <- @agents}
+              value={agent.id}
+              selected={@filters["agent_id"] == agent.id}
+            >
+              {agent.external_id}
+            </option>
+          </select>
+
+          <select
+            class="g-select g-select-sm"
+            phx-change="filter"
+            name="action"
+            value={@filters["action"]}
+          >
+            <option value="all">All actions</option>
+            <option value="query" selected={@filters["action"] == "query"}>Query</option>
+            <option value="execute" selected={@filters["action"] == "execute"}>Execute</option>
+            <option value="propose" selected={@filters["action"] == "propose"}>Propose</option>
+          </select>
+
+          <select
+            class="g-select g-select-sm"
+            phx-change="filter"
+            name="outcome"
+            value={@filters["outcome"]}
+          >
+            <option value="all">All outcomes</option>
+            <option value="success" selected={@filters["outcome"] == "success"}>Success</option>
+            <option value="followed" selected={@filters["outcome"] == "followed"}>Followed</option>
+            <option value="flagged" selected={@filters["outcome"] == "flagged"}>Flagged</option>
+            <option value="denied" selected={@filters["outcome"] == "denied"}>Denied</option>
+            <option value="ignored" selected={@filters["outcome"] == "ignored"}>Ignored</option>
+          </select>
+
+          <input
+            type="date"
+            class="g-input g-input-sm"
+            name="from"
+            value={@filters["from"]}
+            phx-change="filter"
+            phx-debounce="500"
+            placeholder="From"
+          />
+          <input
+            type="date"
+            class="g-input g-input-sm"
+            name="to"
+            value={@filters["to"]}
+            phx-change="filter"
+            phx-debounce="500"
+            placeholder="To"
+          />
+
+          <button
+            type="button"
+            class="g-btn g-btn-ghost"
+            phx-click="clear_filters"
+            style="font-size:11px;padding:4px 10px"
+          >
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <div class="g-audit-log-table">
+        <div class="g-audit-log-head">
+          <div>Outcome</div>
+          <div>Agent</div>
+          <div>Action</div>
+          <div>Target</div>
+          <div>Governed by</div>
+          <div>Latency</div>
+          <div>When</div>
+        </div>
+        <div id="audit-entries" phx-update="stream">
+          <div
+            :for={{dom_id, entry} <- @streams.audit_entries}
+            id={dom_id}
+            class="g-audit-log-row"
+          >
+            <div>
+              <span class={"g-badge g-badge-#{entry.outcome}"}>
+                {outcome_label(entry.outcome)}
+              </span>
+            </div>
+            <div class="g-mono" style="font-size:11px">
+              {entry.agent_id && String.slice(to_string(entry.agent_id), 0, 12)}
+            </div>
+            <div style="font-size:11px;color:var(--g-text-tertiary)">
+              {action_label(entry.action)}
+            </div>
+            <div class="g-mono" style="font-size:11px">{String.slice(entry.target_id, 0, 16)}</div>
+            <div style="font-size:10px;color:var(--g-text-tertiary)">
+              {Enum.join(entry.governed_by, ", ")}
+            </div>
+            <div style="font-size:11px">{entry.latency_ms && "#{entry.latency_ms}ms"}</div>
+            <div style="font-size:11px;color:var(--g-text-tertiary)">
+              {Calendar.strftime(entry.inserted_at, "%b %d %H:%M")}
+            </div>
+          </div>
+        </div>
+
+        <div :if={@no_entries} class="g-empty-state" style="padding:40px;text-align:center">
+          No audit entries match the current filters.
+        </div>
       </div>
     </div>
     """

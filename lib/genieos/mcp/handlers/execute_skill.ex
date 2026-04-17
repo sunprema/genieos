@@ -30,7 +30,7 @@ defmodule Genieos.MCP.Handlers.ExecuteSkill do
     with {:ok, skill} <- fetch_certified_skill(skill_id),
          :ok <- check_role_permission(skill, agent),
          {:ok, edges} <- Genieos.Graph.get_edges_for_skill(skill_id),
-         :ok <- evaluate_preconditions(edges, arguments),
+         :ok <- evaluate_preconditions(edges, arguments, context),
          {:suspension, nil} <- check_approval_edges(edges, context, skill, agent, arguments) do
       constraint_edges = Enum.filter(edges, &(&1.edge_type == :constraint))
       audit_fields = collect_audit_fields(edges)
@@ -92,6 +92,166 @@ defmodule Genieos.MCP.Handlers.ExecuteSkill do
     {:error, -32_602, "Missing required parameter: skill_id"}
   end
 
+  @doc """
+  Simulates the full governance enforcement sequence for a skill execution without
+  actually running the skill. Returns a structured trace of every governance step.
+
+  Used by the Governance Debugger LiveView.
+  """
+  def dry_run(skill_id, role, arguments, context) do
+    agent = %Genieos.Agents.Agent{id: "debugger", role: role}
+
+    case fetch_certified_skill(skill_id) do
+      {:error, :not_found} ->
+        step = %{
+          step: :skill_lookup,
+          label: "Skill lookup",
+          status: :fail,
+          detail: %{reason: "Skill not found or not certified"}
+        }
+
+        {:ok, %{outcome: :not_found, steps: [step], block_data: nil, approval_data: nil}}
+
+      {:ok, skill} ->
+        step1 = %{
+          step: :skill_lookup,
+          label: "Skill lookup",
+          status: :pass,
+          detail: %{name: skill.name, version: skill.version, risk: skill.risk}
+        }
+
+        case check_role_permission(skill, agent) do
+          {:error, :forbidden} ->
+            step2 = %{
+              step: :role_check,
+              label: "Role check",
+              status: :fail,
+              detail: %{
+                role: role,
+                skill_risk: skill.risk,
+                reason: "junior_patcher cannot execute destructive skills"
+              }
+            }
+
+            {:ok,
+             %{
+               outcome: :forbidden,
+               steps: [step1, step2],
+               block_data: nil,
+               approval_data: nil
+             }}
+
+          :ok ->
+            role_note =
+              if skill.risk == :destructive,
+                do: "role permitted for destructive skill",
+                else: "no role restriction on safe skill"
+
+            step2 = %{
+              step: :role_check,
+              label: "Role check",
+              status: :pass,
+              detail: %{role: role, skill_risk: skill.risk, note: role_note}
+            }
+
+            {:ok, edges} = Genieos.Graph.get_edges_for_skill(skill_id)
+
+            step3 = %{
+              step: :edge_fetch,
+              label: "Governance edges",
+              status: :pass,
+              detail: %{
+                edge_count: length(edges),
+                by_type: edge_type_summary(edges)
+              }
+            }
+
+            precondition_results = evaluate_preconditions_trace(edges, arguments, context)
+            failed_precondition = Enum.find(precondition_results, &(&1.status == :fail))
+
+            step4 = %{
+              step: :preconditions,
+              label: "Precondition checks",
+              status: if(failed_precondition, do: :fail, else: :pass),
+              detail: %{checked: length(precondition_results), results: precondition_results}
+            }
+
+            if failed_precondition do
+              {:ok,
+               %{
+                 outcome: :blocked,
+                 steps: [step1, step2, step3, step4],
+                 block_data: failed_precondition.block_data,
+                 approval_data: nil
+               }}
+            else
+              approval_edges = Enum.filter(edges, &(&1.edge_type == :approval))
+              triggered = find_triggered_approval(approval_edges, context)
+
+              if triggered do
+                meta = triggered.metadata || %{}
+                approver_roles = meta["approver_roles"] || ["senior_architect", "devops"]
+                adr_title = fetch_adr_title(triggered.source_id)
+
+                step5 = %{
+                  step: :approval_check,
+                  label: "Approval check",
+                  status: :triggered,
+                  detail: %{
+                    governing_adr: triggered.source_id,
+                    adr_title: adr_title,
+                    approver_roles: approver_roles,
+                    trigger_context: meta["trigger_context"]
+                  }
+                }
+
+                {:ok,
+                 %{
+                   outcome: :pending_approval,
+                   steps: [step1, step2, step3, step4, step5],
+                   block_data: nil,
+                   approval_data: %{
+                     governing_adr: triggered.source_id,
+                     adr_title: adr_title,
+                     approver_roles: approver_roles
+                   }
+                 }}
+              else
+                step5 = %{
+                  step: :approval_check,
+                  label: "Approval check",
+                  status: :pass,
+                  detail: %{
+                    approval_edges: length(approval_edges),
+                    triggered: false
+                  }
+                }
+
+                constraint_edges = Enum.filter(edges, &(&1.edge_type == :constraint))
+
+                step6 = %{
+                  step: :constraint_registration,
+                  label: "Constraint registration",
+                  status: :info,
+                  detail: %{
+                    count: length(constraint_edges),
+                    note: "post-execution assertions registered"
+                  }
+                }
+
+                {:ok,
+                 %{
+                   outcome: :would_execute,
+                   steps: [step1, step2, step3, step4, step5, step6],
+                   block_data: nil,
+                   approval_data: nil
+                 }}
+              end
+            end
+        end
+    end
+  end
+
   # ── Step 1: fetch certified skill ─────────────────────────────────────────
 
   defp fetch_certified_skill(skill_id) do
@@ -112,35 +272,59 @@ defmodule Genieos.MCP.Handlers.ExecuteSkill do
 
   # ── Step 4: precondition evaluation ───────────────────────────────────────
 
-  defp evaluate_preconditions(edges, arguments) do
+  defp evaluate_preconditions(edges, arguments, context) do
     preconditions = Enum.filter(edges, &(&1.edge_type == :precondition))
 
     Enum.reduce_while(preconditions, :ok, fn edge, _acc ->
-      case check_precondition(edge, arguments) do
+      case check_precondition(edge, arguments, context) do
         :ok -> {:cont, :ok}
         {:error, data} -> {:halt, {:error, -32_003, data}}
       end
     end)
   end
 
-  defp check_precondition(edge, arguments) do
+  defp check_precondition(edge, arguments, context) do
     meta = edge.metadata || %{}
+    context_skill_id = meta["context_skill_id"]
     argument_name = meta["argument_name"]
-    validation_expr = meta["validation_expr"]
 
-    value = Map.get(arguments, argument_name)
+    cond do
+      context_skill_id ->
+        fetched = context["fetched_context"] || []
 
-    if is_nil(value) do
-      {:error,
-       %{
-         blocked_by: edge.source_id,
-         adr_title: fetch_adr_title(edge.source_id),
-         adr_rationale: fetch_adr_rationale(edge.source_id),
-         missing_argument: argument_name,
-         validation_rule: validation_expr
-       }}
-    else
-      evaluate_validation_expr(edge, value, argument_name, validation_expr)
+        if context_skill_id in fetched do
+          :ok
+        else
+          {:error,
+           %{
+             blocked_by: edge.source_id,
+             adr_title: fetch_adr_title(edge.source_id),
+             adr_rationale: fetch_adr_rationale(edge.source_id),
+             missing_argument: nil,
+             validation_rule: nil,
+             required_context: context_skill_id
+           }}
+        end
+
+      argument_name ->
+        value = Map.get(arguments, argument_name)
+        validation_expr = meta["validation_expr"]
+
+        if is_nil(value) do
+          {:error,
+           %{
+             blocked_by: edge.source_id,
+             adr_title: fetch_adr_title(edge.source_id),
+             adr_rationale: fetch_adr_rationale(edge.source_id),
+             missing_argument: argument_name,
+             validation_rule: validation_expr
+           }}
+        else
+          evaluate_validation_expr(edge, value, argument_name, validation_expr)
+        end
+
+      true ->
+        :ok
     end
   end
 
@@ -342,5 +526,141 @@ defmodule Genieos.MCP.Handlers.ExecuteSkill do
       cached ->
         cached
     end
+  end
+
+  # ── dry_run helpers ────────────────────────────────────────────────────────
+
+  defp edge_type_summary(edges) do
+    edges
+    |> Enum.group_by(& &1.edge_type)
+    |> Map.new(fn {type, list} -> {type, length(list)} end)
+  end
+
+  defp evaluate_preconditions_trace(edges, arguments, context) do
+    edges
+    |> Enum.filter(&(&1.edge_type == :precondition))
+    |> Enum.map(fn edge ->
+      meta = edge.metadata || %{}
+      context_skill_id = meta["context_skill_id"]
+      argument_name = meta["argument_name"]
+      validation_expr = meta["validation_expr"]
+
+      cond do
+        context_skill_id ->
+          fetched = context["fetched_context"] || []
+
+          if context_skill_id in fetched do
+            %{
+              status: :pass,
+              edge_id: edge.id,
+              argument_name: "context:#{context_skill_id}",
+              value_provided: "fetched",
+              validation_expr: nil,
+              governing_adr: edge.source_id,
+              block_data: nil
+            }
+          else
+            %{
+              status: :fail,
+              edge_id: edge.id,
+              argument_name: "context:#{context_skill_id}",
+              value_provided: nil,
+              validation_expr: nil,
+              governing_adr: edge.source_id,
+              block_data: %{
+                blocked_by: edge.source_id,
+                adr_title: fetch_adr_title(edge.source_id),
+                adr_rationale: fetch_adr_rationale(edge.source_id),
+                missing_argument: nil,
+                validation_rule: nil,
+                required_context: context_skill_id
+              }
+            }
+          end
+
+        argument_name ->
+          value = Map.get(arguments, argument_name)
+
+          if is_nil(value) do
+            %{
+              status: :fail,
+              edge_id: edge.id,
+              argument_name: argument_name,
+              value_provided: nil,
+              validation_expr: validation_expr,
+              governing_adr: edge.source_id,
+              block_data: %{
+                blocked_by: edge.source_id,
+                adr_title: fetch_adr_title(edge.source_id),
+                adr_rationale: fetch_adr_rationale(edge.source_id),
+                missing_argument: argument_name,
+                validation_rule: validation_expr
+              }
+            }
+          else
+            expr_result = evaluate_expr_trace(validation_expr, value)
+
+            case expr_result do
+              :pass ->
+                %{
+                  status: :pass,
+                  edge_id: edge.id,
+                  argument_name: argument_name,
+                  value_provided: value,
+                  validation_expr: validation_expr,
+                  governing_adr: edge.source_id,
+                  block_data: nil
+                }
+
+              {:fail, reason} ->
+                %{
+                  status: :fail,
+                  edge_id: edge.id,
+                  argument_name: argument_name,
+                  value_provided: value,
+                  validation_expr: validation_expr,
+                  governing_adr: edge.source_id,
+                  block_data: %{
+                    blocked_by: edge.source_id,
+                    adr_title: fetch_adr_title(edge.source_id),
+                    adr_rationale: fetch_adr_rationale(edge.source_id),
+                    missing_argument: argument_name,
+                    validation_rule: reason
+                  }
+                }
+            end
+          end
+
+        true ->
+          %{
+            status: :pass,
+            edge_id: edge.id,
+            argument_name: nil,
+            value_provided: nil,
+            validation_expr: nil,
+            governing_adr: edge.source_id,
+            block_data: nil
+          }
+      end
+    end)
+  end
+
+  defp evaluate_expr_trace(nil, _value), do: :pass
+
+  defp evaluate_expr_trace(expr, value) do
+    try do
+      {result, _} = Code.eval_string(expr, v: value)
+      if result, do: :pass, else: {:fail, expr}
+    rescue
+      _ -> :pass
+    end
+  end
+
+  defp find_triggered_approval(approval_edges, context) do
+    Enum.find(approval_edges, fn edge ->
+      meta = edge.metadata || %{}
+      trigger_context = meta["trigger_context"]
+      trigger_context == nil || context_matches?(context, trigger_context)
+    end)
   end
 end

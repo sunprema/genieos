@@ -20,10 +20,12 @@ defmodule Genieos.Skills.Skill do
         :description,
         :version,
         :risk,
+        :skill_type,
         :execution_type,
         :input_schema,
         :execution_body,
-        :timeout_ms
+        :timeout_ms,
+        :guidance
       ]
     end
 
@@ -33,10 +35,12 @@ defmodule Genieos.Skills.Skill do
         :description,
         :version,
         :risk,
+        :skill_type,
         :execution_type,
         :input_schema,
         :execution_body,
-        :timeout_ms
+        :timeout_ms,
+        :guidance
       ]
     end
 
@@ -104,6 +108,18 @@ defmodule Genieos.Skills.Skill do
     validate match(:version, ~r/^\d+\.\d+\.\d+$/),
       message: "must be a valid semver string (e.g. 1.0.0)",
       where: [changing(:version)]
+
+    validate present(:execution_body),
+      message: "is required for execution skills",
+      where: [attribute_equals(:skill_type, :execution)]
+
+    validate present(:execution_type),
+      message: "is required for execution skills",
+      where: [attribute_equals(:skill_type, :execution)]
+
+    validate present(:guidance),
+      message: "is required for context skills",
+      where: [attribute_equals(:skill_type, :context)]
   end
 
   attributes do
@@ -125,14 +141,21 @@ defmodule Genieos.Skills.Skill do
       allow_nil?: false,
       public?: true
 
+    attribute :skill_type, :atom,
+      constraints: [one_of: [:execution, :context]],
+      default: :execution,
+      public?: true
+
     attribute :execution_type, :atom,
       constraints: [one_of: [:elixir, :shell, :http]],
-      allow_nil?: false,
+      allow_nil?: true,
       public?: true
 
     attribute :input_schema, :map, allow_nil?: false, public?: true
 
-    attribute :execution_body, :string, allow_nil?: false, public?: true
+    attribute :execution_body, :string, allow_nil?: true, public?: true
+
+    attribute :guidance, :string, allow_nil?: true, public?: true
 
     attribute :timeout_ms, :integer, default: 30_000, public?: true
 

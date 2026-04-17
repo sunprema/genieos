@@ -184,259 +184,263 @@ defmodule GenieosWeb.DecisionsLive.New do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="g-breadcrumb">
-      <.link navigate={~p"/decisions"} class="g-crumb">Decisions</.link>
-      <span class="g-sep">›</span>
-      <span class="g-crumb g-crumb-current">New decision</span>
-    </div>
-
-    <div class="g-page-title" style="margin-bottom:20px">New architectural decision</div>
-
-    <div class="g-step-bar">
-      <div :for={n <- 1..@steps} class="g-step">
-        <div class={[
-          "g-step-num",
-          if(n < @step, do: "done"),
-          if(n == @step, do: "active")
-        ]}>
-          <svg
-            :if={n < @step}
-            viewBox="0 0 16 16"
-            fill="none"
-            style="width:10px;height:10px"
-          >
-            <path
-              d="M3 8l3.5 3.5L13 5"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-          <span :if={n >= @step}>{n}</span>
-        </div>
-        <div class="g-step-label">{step_label(n)}</div>
+    <div class="g-body">
+      <div class="g-breadcrumb">
+        <.link navigate={~p"/decisions"} class="g-crumb">Decisions</.link>
+        <span class="g-sep">›</span>
+        <span class="g-crumb g-crumb-current">New decision</span>
       </div>
-    </div>
 
-    <form phx-submit={if @step < @steps, do: "continue", else: "submit"} phx-change="validate">
-      <div class="g-form-body">
-        <div class="g-form-col">
-          <%!-- Step 1: Basics --%>
-          <div :if={@step == 1} class="g-form-card">
-            <div class="g-form-card-header">
-              <div class="g-form-card-title">Basic information</div>
-              <div class="g-form-card-sub">
-                Give this decision a clear, descriptive title and identify the author.
-              </div>
-            </div>
-            <div class="g-form-card-body">
-              <div class="g-field">
-                <label class="g-field-label">
-                  Title <span class="g-field-req">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="title"
-                  class={["g-input", if(field_error(@step_errors, "title"), do: "error")]}
-                  value={@params["title"]}
-                  placeholder="e.g. Use Ash for all data access"
-                  phx-debounce="300"
-                />
-                <div :if={field_error(@step_errors, "title")} class="g-field-error">
-                  {field_error(@step_errors, "title")}
+      <div class="g-page-title" style="margin-bottom:20px">New architectural decision</div>
+
+      <div class="g-step-bar">
+        <div :for={n <- 1..@steps} class="g-step">
+          <div class={[
+            "g-step-num",
+            if(n < @step, do: "done"),
+            if(n == @step, do: "active")
+          ]}>
+            <svg
+              :if={n < @step}
+              viewBox="0 0 16 16"
+              fill="none"
+              style="width:10px;height:10px"
+            >
+              <path
+                d="M3 8l3.5 3.5L13 5"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span :if={n >= @step}>{n}</span>
+          </div>
+          <div class="g-step-label">{step_label(n)}</div>
+        </div>
+      </div>
+
+      <form phx-submit={if @step < @steps, do: "continue", else: "submit"} phx-change="validate">
+        <div class="g-form-body">
+          <div class="g-form-col">
+            <%!-- Step 1: Basics --%>
+            <div :if={@step == 1} class="g-form-card">
+              <div class="g-form-card-header">
+                <div class="g-form-card-title">Basic information</div>
+                <div class="g-form-card-sub">
+                  Give this decision a clear, descriptive title and identify the author.
                 </div>
               </div>
-
-              <div class="g-two-up">
-                <div class="g-field">
-                  <label class="g-field-label">Module / area</label>
-                  <input
-                    type="text"
-                    name="module"
-                    class="g-input"
-                    value={@params["module"]}
-                    placeholder="e.g. data_layer"
-                    phx-debounce="300"
-                  />
-                </div>
+              <div class="g-form-card-body">
                 <div class="g-field">
                   <label class="g-field-label">
-                    Author <span class="g-field-req">*</span>
+                    Title <span class="g-field-req">*</span>
                   </label>
                   <input
                     type="text"
-                    name="author"
-                    class={["g-input", if(field_error(@step_errors, "author"), do: "error")]}
-                    value={@params["author"]}
-                    placeholder="e.g. alice"
+                    name="title"
+                    class={["g-input", if(field_error(@step_errors, "title"), do: "error")]}
+                    value={@params["title"]}
+                    placeholder="e.g. Use Ash for all data access"
                     phx-debounce="300"
                   />
-                  <div :if={field_error(@step_errors, "author")} class="g-field-error">
-                    {field_error(@step_errors, "author")}
+                  <div :if={field_error(@step_errors, "title")} class="g-field-error">
+                    {field_error(@step_errors, "title")}
+                  </div>
+                </div>
+
+                <div class="g-two-up">
+                  <div class="g-field">
+                    <label class="g-field-label">Module / area</label>
+                    <input
+                      type="text"
+                      name="module"
+                      class="g-input"
+                      value={@params["module"]}
+                      placeholder="e.g. data_layer"
+                      phx-debounce="300"
+                    />
+                  </div>
+                  <div class="g-field">
+                    <label class="g-field-label">
+                      Author <span class="g-field-req">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="author"
+                      class={["g-input", if(field_error(@step_errors, "author"), do: "error")]}
+                      value={@params["author"]}
+                      placeholder="e.g. alice"
+                      phx-debounce="300"
+                    />
+                    <div :if={field_error(@step_errors, "author")} class="g-field-error">
+                      {field_error(@step_errors, "author")}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="g-field">
+                  <label class="g-field-label">Tags</label>
+                  <.g_tag_input tags={@params["tags"]} />
+                </div>
+
+                <div class="g-field">
+                  <label class="g-field-label">
+                    Lock decision
+                    <span class="g-field-hint">
+                      Locked decisions cannot be edited until unlocked.
+                    </span>
+                  </label>
+                  <div class="g-toggle-wrap">
+                    <button
+                      type="button"
+                      class={["g-toggle", if(@params["locked"], do: "on")]}
+                      phx-click="toggle_locked"
+                    >
+                      <div class="g-toggle-slider"></div>
+                    </button>
+                    <span style="font-size:13px;color:var(--g-text-secondary)">
+                      {if @params["locked"], do: "Locked", else: "Unlocked"}
+                    </span>
                   </div>
                 </div>
               </div>
+            </div>
 
-              <div class="g-field">
-                <label class="g-field-label">Tags</label>
-                <.g_tag_input tags={@params["tags"]} />
+            <%!-- Step 2: Decision & rationale --%>
+            <div :if={@step == 2} class="g-form-card">
+              <div class="g-form-card-header">
+                <div class="g-form-card-title">Decision & rationale</div>
+                <div class="g-form-card-sub">
+                  State the decision clearly and explain why it was made.
+                </div>
               </div>
+              <div class="g-form-card-body">
+                <div class="g-field">
+                  <label class="g-field-label">
+                    Decision statement <span class="g-field-req">*</span>
+                  </label>
+                  <textarea
+                    name="decision_statement"
+                    class={[
+                      "g-textarea",
+                      if(field_error(@step_errors, "decision_statement"), do: "error")
+                    ]}
+                    rows="4"
+                    placeholder="We will use Ash Framework for all data access…"
+                    phx-debounce="500"
+                  >{@params["decision_statement"]}</textarea>
+                  <div :if={field_error(@step_errors, "decision_statement")} class="g-field-error">
+                    {field_error(@step_errors, "decision_statement")}
+                  </div>
+                </div>
 
-              <div class="g-field">
-                <label class="g-field-label">
-                  Lock decision
-                  <span class="g-field-hint">Locked decisions cannot be edited until unlocked.</span>
-                </label>
-                <div class="g-toggle-wrap">
-                  <button
-                    type="button"
-                    class={["g-toggle", if(@params["locked"], do: "on")]}
-                    phx-click="toggle_locked"
-                  >
-                    <div class="g-toggle-slider"></div>
-                  </button>
-                  <span style="font-size:13px;color:var(--g-text-secondary)">
-                    {if @params["locked"], do: "Locked", else: "Unlocked"}
-                  </span>
+                <.g_conflict_checker conflicts={@conflicts} />
+
+                <div class="g-field">
+                  <label class="g-field-label">
+                    Rationale <span class="g-field-req">*</span>
+                  </label>
+                  <textarea
+                    name="rationale"
+                    class={["g-textarea", if(field_error(@step_errors, "rationale"), do: "error")]}
+                    rows="4"
+                    placeholder="Because it provides a consistent, policy-aware data layer…"
+                    phx-debounce="500"
+                  >{@params["rationale"]}</textarea>
+                  <div :if={field_error(@step_errors, "rationale")} class="g-field-error">
+                    {field_error(@step_errors, "rationale")}
+                  </div>
+                </div>
+
+                <div class="g-field">
+                  <label class="g-field-label">Alternatives considered</label>
+                  <textarea
+                    name="alternatives_considered"
+                    class="g-textarea"
+                    rows="3"
+                    placeholder="Plain Ecto, raw SQL…"
+                    phx-debounce="500"
+                  >{@params["alternatives_considered"]}</textarea>
+                </div>
+              </div>
+            </div>
+
+            <%!-- Step 3: Consequences --%>
+            <div :if={@step == 3} class="g-form-card">
+              <div class="g-form-card-header">
+                <div class="g-form-card-title">Consequences</div>
+                <div class="g-form-card-sub">
+                  Document the trade-offs — both positive and negative.
+                </div>
+              </div>
+              <div class="g-form-card-body">
+                <div class="g-field">
+                  <label class="g-field-label">Positive consequences</label>
+                  <textarea
+                    name="positive_consequences"
+                    class="g-textarea"
+                    rows="4"
+                    placeholder="Consistent policy enforcement, reduced boilerplate…"
+                    phx-debounce="500"
+                  >{@params["positive_consequences"]}</textarea>
+                </div>
+
+                <div class="g-field">
+                  <label class="g-field-label">Negative consequences</label>
+                  <textarea
+                    name="negative_consequences"
+                    class="g-textarea"
+                    rows="4"
+                    placeholder="Learning curve, slower initial setup…"
+                    phx-debounce="500"
+                  >{@params["negative_consequences"]}</textarea>
+                </div>
+              </div>
+            </div>
+
+            <%!-- Step 4: Review --%>
+            <div :if={@step == 4} class="g-form-card">
+              <div class="g-form-card-header">
+                <div class="g-form-card-title">Review & submit</div>
+                <div class="g-form-card-sub">
+                  Check your decision before saving.
+                </div>
+              </div>
+              <div class="g-form-card-body">
+                <div class="g-info-box">
+                  Review the preview on the right. Go back to any step to make changes.
+                  When satisfied, click <strong>Submit</strong>.
                 </div>
               </div>
             </div>
           </div>
 
-          <%!-- Step 2: Decision & rationale --%>
-          <div :if={@step == 2} class="g-form-card">
-            <div class="g-form-card-header">
-              <div class="g-form-card-title">Decision & rationale</div>
-              <div class="g-form-card-sub">
-                State the decision clearly and explain why it was made.
-              </div>
-            </div>
-            <div class="g-form-card-body">
-              <div class="g-field">
-                <label class="g-field-label">
-                  Decision statement <span class="g-field-req">*</span>
-                </label>
-                <textarea
-                  name="decision_statement"
-                  class={[
-                    "g-textarea",
-                    if(field_error(@step_errors, "decision_statement"), do: "error")
-                  ]}
-                  rows="4"
-                  placeholder="We will use Ash Framework for all data access…"
-                  phx-debounce="500"
-                >{@params["decision_statement"]}</textarea>
-                <div :if={field_error(@step_errors, "decision_statement")} class="g-field-error">
-                  {field_error(@step_errors, "decision_statement")}
-                </div>
-              </div>
-
-              <.g_conflict_checker conflicts={@conflicts} />
-
-              <div class="g-field">
-                <label class="g-field-label">
-                  Rationale <span class="g-field-req">*</span>
-                </label>
-                <textarea
-                  name="rationale"
-                  class={["g-textarea", if(field_error(@step_errors, "rationale"), do: "error")]}
-                  rows="4"
-                  placeholder="Because it provides a consistent, policy-aware data layer…"
-                  phx-debounce="500"
-                >{@params["rationale"]}</textarea>
-                <div :if={field_error(@step_errors, "rationale")} class="g-field-error">
-                  {field_error(@step_errors, "rationale")}
-                </div>
-              </div>
-
-              <div class="g-field">
-                <label class="g-field-label">Alternatives considered</label>
-                <textarea
-                  name="alternatives_considered"
-                  class="g-textarea"
-                  rows="3"
-                  placeholder="Plain Ecto, raw SQL…"
-                  phx-debounce="500"
-                >{@params["alternatives_considered"]}</textarea>
-              </div>
-            </div>
-          </div>
-
-          <%!-- Step 3: Consequences --%>
-          <div :if={@step == 3} class="g-form-card">
-            <div class="g-form-card-header">
-              <div class="g-form-card-title">Consequences</div>
-              <div class="g-form-card-sub">
-                Document the trade-offs — both positive and negative.
-              </div>
-            </div>
-            <div class="g-form-card-body">
-              <div class="g-field">
-                <label class="g-field-label">Positive consequences</label>
-                <textarea
-                  name="positive_consequences"
-                  class="g-textarea"
-                  rows="4"
-                  placeholder="Consistent policy enforcement, reduced boilerplate…"
-                  phx-debounce="500"
-                >{@params["positive_consequences"]}</textarea>
-              </div>
-
-              <div class="g-field">
-                <label class="g-field-label">Negative consequences</label>
-                <textarea
-                  name="negative_consequences"
-                  class="g-textarea"
-                  rows="4"
-                  placeholder="Learning curve, slower initial setup…"
-                  phx-debounce="500"
-                >{@params["negative_consequences"]}</textarea>
-              </div>
-            </div>
-          </div>
-
-          <%!-- Step 4: Review --%>
-          <div :if={@step == 4} class="g-form-card">
-            <div class="g-form-card-header">
-              <div class="g-form-card-title">Review & submit</div>
-              <div class="g-form-card-sub">
-                Check your decision before saving.
-              </div>
-            </div>
-            <div class="g-form-card-body">
-              <div class="g-info-box">
-                Review the preview on the right. Go back to any step to make changes.
-                When satisfied, click <strong>Submit</strong>.
-              </div>
-            </div>
+          <div class="g-preview-col">
+            <.g_adr_preview params={@params} />
           </div>
         </div>
 
-        <div class="g-preview-col">
-          <.g_adr_preview params={@params} />
+        <div class="g-footer-bar">
+          <div class="g-footer-left">
+            <span style="font-size:12px;color:var(--g-text-tertiary)">
+              Step {@step} of {@steps}
+            </span>
+          </div>
+          <div class="g-footer-right">
+            <button :if={@step > 1} type="button" phx-click="back" class="g-btn g-btn-ghost">
+              Back
+            </button>
+            <.link navigate={~p"/decisions"} class="g-btn g-btn-ghost">
+              Cancel
+            </.link>
+            <button type="submit" class="g-btn g-btn-primary">
+              {if @step < @steps, do: "Continue", else: "Submit"}
+            </button>
+          </div>
         </div>
-      </div>
-
-      <div class="g-footer-bar">
-        <div class="g-footer-left">
-          <span style="font-size:12px;color:var(--g-text-tertiary)">
-            Step {@step} of {@steps}
-          </span>
-        </div>
-        <div class="g-footer-right">
-          <button :if={@step > 1} type="button" phx-click="back" class="g-btn g-btn-ghost">
-            Back
-          </button>
-          <.link navigate={~p"/decisions"} class="g-btn g-btn-ghost">
-            Cancel
-          </.link>
-          <button type="submit" class="g-btn g-btn-primary">
-            {if @step < @steps, do: "Continue", else: "Submit"}
-          </button>
-        </div>
-      </div>
-    </form>
+      </form>
+    </div>
     """
   end
 end

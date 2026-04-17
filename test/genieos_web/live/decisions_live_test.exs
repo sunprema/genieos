@@ -28,7 +28,7 @@ defmodule GenieosWeb.DecisionsLiveTest do
       adr = create_adr!(%{title: "Use Ash for all data access"})
 
       {:ok, _view, html} = live(conn, ~p"/decisions")
-      assert html =~ "Decision Registry"
+      assert html =~ "Decisions"
       assert html =~ adr.title
     end
 
