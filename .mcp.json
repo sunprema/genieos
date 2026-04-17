@@ -13,6 +13,13 @@
             "type": "http",
             "url": "http://localhost:4000/ash_ai/mcp"
 
+        }, 
+        "genieos":{
+            "type": "http",
+            "headers": {
+                "Authorization": "Bearer claude-agent-sundar"
+            },
+            "url": "http://localhost:4000/mcp"
         }
     }
 }

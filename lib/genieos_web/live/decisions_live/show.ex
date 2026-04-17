@@ -1,6 +1,8 @@
 defmodule GenieosWeb.DecisionsLive.Show do
   use GenieosWeb, :live_view
 
+  import GenieosWeb.Components.ImpactGraph
+
   alias Genieos.Decisions
 
   @impl true
@@ -16,7 +18,8 @@ defmodule GenieosWeb.DecisionsLive.Show do
   def handle_params(%{"id" => id}, _uri, socket) do
     case Decisions.get_adr(id, authorize?: false) do
       {:ok, adr} ->
-        {:noreply, assign(socket, adr: adr)}
+        {:ok, impact_edges} = Genieos.Graph.ImpactQuery.run(adr.id)
+        {:noreply, assign(socket, adr: adr, impact_edges: impact_edges)}
 
       {:error, _} ->
         {:noreply,
@@ -54,7 +57,8 @@ defmodule GenieosWeb.DecisionsLive.Show do
   def handle_info({:adr_accepted, %{id: id}}, socket) do
     if socket.assigns.adr.id == id do
       {:ok, adr} = Decisions.get_adr(id, authorize?: false)
-      {:noreply, assign(socket, adr: adr)}
+      {:ok, impact_edges} = Genieos.Graph.ImpactQuery.run(id)
+      {:noreply, assign(socket, adr: adr, impact_edges: impact_edges)}
     else
       {:noreply, socket}
     end
@@ -175,6 +179,11 @@ defmodule GenieosWeb.DecisionsLive.Show do
           <li :for={link <- @adr.links}>{link}</li>
         </ul>
       </div>
+    </div>
+
+    <div class="g-detail-section g-governed-skills-section">
+      <div class="g-detail-section-label">Governed skills</div>
+      <.impact_graph adr={@adr} edges={@impact_edges} />
     </div>
     """
   end

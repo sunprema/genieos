@@ -20,6 +20,11 @@ if System.get_env("PHX_SERVER") do
   config :genieos, GenieosWeb.Endpoint, server: true
 end
 
+# Oban dashboard credentials — loaded at runtime so they can come from env vars
+config :genieos, :oban_web_credentials,
+  username: System.get_env("OBAN_WEB_USERNAME", "admin"),
+  password: System.get_env("OBAN_WEB_PASSWORD", "changeme")
+
 # Embedding provider: "openai" (default) or "ollama"
 # Not set in test — test.exs configures Genieos.Embeddings.TestClient instead.
 if config_env() != :test do

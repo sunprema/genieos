@@ -12,7 +12,6 @@ defmodule GenieosWeb.DecisionsLive.New do
       |> assign(:step, 1)
       |> assign(:params, %{
         "title" => "",
-        "status" => "proposed",
         "module" => "",
         "author" => "",
         "tags" => [],
@@ -107,7 +106,6 @@ defmodule GenieosWeb.DecisionsLive.New do
 
     attrs = %{
       title: params["title"],
-      status: String.to_existing_atom(params["status"] || "proposed"),
       module: params["module"],
       author: params["author"],
       tags: params["tags"] || [],
@@ -283,18 +281,6 @@ defmodule GenieosWeb.DecisionsLive.New do
               <div class="g-field">
                 <label class="g-field-label">Tags</label>
                 <.g_tag_input tags={@params["tags"]} />
-              </div>
-
-              <div class="g-field">
-                <label class="g-field-label">Status</label>
-                <select name="status" class="g-select">
-                  <option value="proposed" selected={@params["status"] == "proposed"}>
-                    Proposed
-                  </option>
-                  <option value="accepted" selected={@params["status"] == "accepted"}>
-                    Accepted
-                  </option>
-                </select>
               </div>
 
               <div class="g-field">

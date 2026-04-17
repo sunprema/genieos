@@ -396,10 +396,11 @@
 
 > Goal: a read-only SVG on the ADR detail page shows which skills an ADR governs
 > and what edge types connect them. Zero JavaScript dependencies.
+> **use skill svg-animations**
 
-- [ ] Add NIF function `get_outbound_edges_for_decision(decision_id) :: [edge_map]` to the Rust graph engine (returns all edges where `source_id == decision_id`, both active and inactive)
-- [ ] Implement `genieos.Graph.ImpactQuery` — calls the NIF and enriches the result by fetching skill names from the database for display
-- [ ] Implement `genieosWeb.Components.ImpactGraph` as a pure SVG function component (no JavaScript, no xyflow):
+- [x] Add NIF function `get_outbound_edges_for_decision(decision_id) :: [edge_map]` to the Rust graph engine (returns all edges where `source_id == decision_id`, both active and inactive)
+- [x] Implement `genieos.Graph.ImpactQuery` — calls the NIF and enriches the result by fetching skill names from the database for display
+- [x] Implement `genieosWeb.Components.ImpactGraph` as a pure SVG function component (no JavaScript, no xyflow):
   - Central ADR node: circle, 48px, stroke color based on status (green = accepted, amber = proposed)
   - Skill nodes: rectangles, 140×40px, arranged in a vertical fan to the right of the ADR node
   - Edges: SVG `<path>` drawn as straight lines or simple curves, colored by edge type per DESIGN.md edge color tokens
@@ -407,9 +408,9 @@
   - Edge type legend below the graph: colored line segments with labels
   - Each skill node is an SVG `<a>` link to `/skills/:id`
   - Layout algorithm: vertical spacing = `(total_skills - 1) * 60px`, evenly distributed around the ADR center Y. No external layout library
-- [ ] Embed `ImpactGraph` in `genieosWeb.DecisionsLive.Show` in a "Governed skills" section. Show "No governance edges yet. Add one from the skill page." empty state
-- [ ] Handle the case where an ADR governs > 8 skills: render the first 8 and show "+ N more" text (linking to the full graph view, which in V2 will be the interactive canvas)
-- [ ] Write component tests: seed an ADR with 3 edges of different types; assert the SVG renders the correct number of `rect` and `path` elements
+- [x] Embed `ImpactGraph` in `genieosWeb.DecisionsLive.Show` in a "Governed skills" section. Show "No governance edges yet. Add one from the skill page." empty state
+- [x] Handle the case where an ADR governs > 8 skills: render the first 8 and show "+ N more" text (linking to the full graph view, which in V2 will be the interactive canvas)
+- [x] Write component tests: seed an ADR with 3 edges of different types; assert the SVG renders the correct number of `rect` and `path` elements
 
 ---
 
@@ -418,17 +419,17 @@
 > Goal: the application is observable in production, handles all failure modes
 > gracefully, and is ready for real agent traffic.
 
-- [ ] Add `Telemetry` instrumentation to all MCP handlers — emit `[:genieos, :mcp, :request, :stop]` with `%{latency_ms: integer, method: string, outcome: atom}`
-- [ ] Add `Telemetry` instrumentation to NIF graph traversal calls — emit `[:genieos, :graph, :traversal, :stop]` with `%{skill_id: string, edge_count: integer, duration_us: integer}`
-- [ ] Add `Telemetry` instrumentation to embedding calls — emit `[:genieos, :embeddings, :request, :stop]` with `%{provider: atom, latency_ms: integer, success: boolean}`
-- [ ] Implement `genieos.Telemetry` — attaches all handlers, logs structured JSON to stdout (compatible with Datadog / Grafana / Vector)
-- [ ] Add `GET /health` endpoint — returns `{ status: "ok", graph_nodes: integer, graph_edges: integer, oban_queue_depth: integer, embedding_provider: string }`
-- [ ] Add `GET /ready` endpoint — returns `200` only after `Graph.Loader` has finished populating the in-memory graph. Returns `503` during startup. Used as a Kubernetes readiness probe
-- [ ] Implement graceful degradation for embedding failures — if embedding call fails or times out (3 second timeout): fall back to `trigram_fallback_adrs/2` and include `"warning": "semantic search degraded — using text fallback"` in the MCP response. Never return an error to the agent solely because the embedding service is down
-- [ ] Implement graceful degradation for NIF failures — if any NIF call raises or returns `{:error, _}`: log the error via `Logger.error/2`, return an empty edge list (fail open — agents can still execute skills with a warning), never crash the calling process
-- [ ] Add `genieos.Graph.Supervisor` — supervises the `Graph.Loader` task; on crash, re-runs the loader from the database
-- [ ] Configure `Oban.Web` (the Oban dashboard) at `/oban` behind `BasicAuth` plug (credentials from env vars)
-- [ ] Write smoke tests in `test/smoke/` that run against a live `docker-compose` stack:
+- [x] Add `Telemetry` instrumentation to all MCP handlers — emit `[:genieos, :mcp, :request, :stop]` with `%{latency_ms: integer, method: string, outcome: atom}`
+- [x] Add `Telemetry` instrumentation to NIF graph traversal calls — emit `[:genieos, :graph, :traversal, :stop]` with `%{skill_id: string, edge_count: integer, duration_us: integer}`
+- [x] Add `Telemetry` instrumentation to embedding calls — emit `[:genieos, :embeddings, :request, :stop]` with `%{provider: atom, latency_ms: integer, success: boolean}`
+- [x] Implement `genieos.Telemetry` — attaches all handlers, logs structured JSON to stdout (compatible with Datadog / Grafana / Vector)
+- [x] Add `GET /health` endpoint — returns `{ status: "ok", graph_nodes: integer, graph_edges: integer, oban_queue_depth: integer, embedding_provider: string }`
+- [x] Add `GET /ready` endpoint — returns `200` only after `Graph.Loader` has finished populating the in-memory graph. Returns `503` during startup. Used as a Kubernetes readiness probe
+- [x] Implement graceful degradation for embedding failures — if embedding call fails or times out (3 second timeout): fall back to `trigram_fallback_adrs/2` and include `"warning": "semantic search degraded — using text fallback"` in the MCP response. Never return an error to the agent solely because the embedding service is down
+- [x] Implement graceful degradation for NIF failures — if any NIF call raises or returns `{:error, _}`: log the error via `Logger.error/2`, return an empty edge list (fail open — agents can still execute skills with a warning), never crash the calling process
+- [x] Add `genieos.Graph.Supervisor` — supervises the `Graph.Loader` task; on crash, re-runs the loader from the database
+- [x] Configure `Oban.Web` (the Oban dashboard) at `/oban` behind `BasicAuth` plug (credentials from env vars)
+- [x] Write smoke tests in `test/smoke/` that run against a live `docker-compose` stack:
   - `smoke_mcp_query_test.exs` — registers an agent, calls `genieos/query_decisions`, asserts a non-empty response
   - `smoke_mcp_execute_test.exs` — calls `genieos/execute_skill` on a skill with a precondition edge; asserts the block response contains ADR title and rationale
   - `smoke_mcp_propose_test.exs` — proposes an ADR that conflicts with a locked ADR; asserts auto-rejection

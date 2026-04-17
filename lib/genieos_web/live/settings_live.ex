@@ -11,7 +11,7 @@ defmodule GenieosWeb.SettingsLive do
       |> assign(:active_section, "mcp")
       |> assign(:mcp_url, mcp_url)
       |> assign(:embedding_provider, Application.get_env(:genieos, :embedding_provider, :openai))
-      |> assign(:copy_feedback, nil)
+      |> assign(:copy_feedback, %{cursor: nil, claude: nil})
 
     {:ok, socket}
   end
@@ -29,7 +29,11 @@ defmodule GenieosWeb.SettingsLive do
   end
 
   def handle_event("copy_mcp_config", _params, socket) do
-    {:noreply, assign(socket, :copy_feedback, "Copied!")}
+    {:noreply, assign(socket, :copy_feedback, %{cursor: "Copied!", claude: nil})}
+  end
+
+  def handle_event("copy_claude_config", _params, socket) do
+    {:noreply, assign(socket, :copy_feedback, %{cursor: nil, claude: "Copied!"})}
   end
 
   def handle_event("clear_copy_feedback", _params, socket) do
@@ -45,6 +49,21 @@ defmodule GenieosWeb.SettingsLive do
             "headers" => %{
               "Authorization" => "Bearer <YOUR_API_KEY>"
             }
+          }
+        }
+      },
+      pretty: true
+    )
+  end
+
+  defp claude_mcp_config_json(mcp_url) do
+    Jason.encode!(
+      %{
+        "genieos" => %{
+          "type" => "http",
+          "url" => mcp_url,
+          "headers" => %{
+            "Authorization" => "Bearer <YOUR_API_KEY>"
           }
         }
       },
@@ -100,7 +119,7 @@ defmodule GenieosWeb.SettingsLive do
               class="g-detail-section-label"
               style="display:flex;align-items:center;justify-content:space-between"
             >
-              <span>Cursor / VS Code config snippet</span>
+              <span>Cursor / VS Code — <code>.cursor/mcp.json</code></span>
               <button
                 type="button"
                 class="g-btn g-btn-secondary"
@@ -110,7 +129,7 @@ defmodule GenieosWeb.SettingsLive do
                 phx-hook="CopyToClipboard"
                 data-copy-target="mcp-config-block"
               >
-                {if @copy_feedback, do: @copy_feedback, else: "Copy"}
+                {if @copy_feedback[:cursor], do: @copy_feedback[:cursor], else: "Copy"}
               </button>
             </div>
             <pre
@@ -119,9 +138,52 @@ defmodule GenieosWeb.SettingsLive do
               style="margin-top:8px;white-space:pre"
             >{mcp_config_json(@mcp_url)}</pre>
             <div style="font-size:11px;color:var(--g-text-tertiary);margin-top:8px">
-              Save as <code>.cursor/mcp.json</code>
-              in your project root. Replace <code>&lt;YOUR_API_KEY&gt;</code>
-              with a key from the API keys section above.
+              Replace <code>&lt;YOUR_API_KEY&gt;</code>
+              with the <strong>External ID</strong>
+              of an agent from the <.link
+                navigate={~p"/agents"}
+                style="color:var(--g-accent);text-decoration:underline"
+              >
+                Agents page
+              </.link>.
+            </div>
+          </div>
+
+          <div class="g-detail-section">
+            <div
+              class="g-detail-section-label"
+              style="display:flex;align-items:center;justify-content:space-between"
+            >
+              <span>Claude Code — <code>.mcp.json</code></span>
+              <button
+                type="button"
+                class="g-btn g-btn-secondary"
+                style="font-size:11px;padding:3px 10px"
+                phx-click="copy_claude_config"
+                id="copy-claude-btn"
+                phx-hook="CopyToClipboard"
+                data-copy-target="claude-config-block"
+              >
+                {if @copy_feedback[:claude], do: @copy_feedback[:claude], else: "Copy"}
+              </button>
+            </div>
+            <pre
+              class="g-code-block"
+              id="claude-config-block"
+              style="margin-top:8px;white-space:pre"
+            >{claude_mcp_config_json(@mcp_url)}</pre>
+            <div style="font-size:11px;color:var(--g-text-tertiary);margin-top:8px">
+              Add this to your project's <code>.mcp.json</code>
+              file.
+              Replace <code>&lt;YOUR_API_KEY&gt;</code>
+              with the <strong>External ID</strong>
+              of an agent from the <.link
+                navigate={~p"/agents"}
+                style="color:var(--g-accent);text-decoration:underline"
+              >
+                Agents page
+              </.link>. Use <code>type: "http"</code>
+              for Claude Code's HTTP transport.
             </div>
           </div>
         </div>

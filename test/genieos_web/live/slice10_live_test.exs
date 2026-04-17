@@ -288,13 +288,13 @@ defmodule GenieosWeb.Slice10LiveTest do
     test "approval bar visible when pending approvals exist", %{conn: conn} do
       create_approval_request!()
 
-      {:ok, _view, html} = live(conn, ~p"/")
+      {:ok, _view, html} = live(conn, ~p"/dashboard")
       assert html =~ "g-approval-bar"
       assert html =~ "Review now"
     end
 
     test "approval bar hidden when no pending approvals", %{conn: conn} do
-      {:ok, _view, html} = live(conn, ~p"/")
+      {:ok, _view, html} = live(conn, ~p"/dashboard")
       refute html =~ "g-approval-bar"
     end
   end

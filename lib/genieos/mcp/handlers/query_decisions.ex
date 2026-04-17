@@ -16,23 +16,25 @@ defmodule Genieos.MCP.Handlers.QueryDecisions do
 
     start_time = System.monotonic_time(:millisecond)
 
-    result =
+    {result, warning} =
       if query_string && String.trim(query_string) != "" do
         semantic_search(query_string, module_filter, tags_filter)
       else
-        structured_query(module_filter, tags_filter)
+        {structured_query(module_filter, tags_filter), nil}
       end
 
     latency_ms = System.monotonic_time(:millisecond) - start_time
 
     case result do
       {:ok, adrs} ->
-        {:ok,
-         %{
-           adrs: Enum.map(adrs, &format_adr/1),
-           count: length(adrs),
-           latency_ms: latency_ms
-         }}
+        response = %{
+          adrs: Enum.map(adrs, &format_adr/1),
+          count: length(adrs),
+          latency_ms: latency_ms
+        }
+
+        response = if warning, do: Map.put(response, :warning, warning), else: response
+        {:ok, response}
 
       {:error, reason} ->
         {:error, -32_602, "Query failed: #{inspect(reason)}"}
@@ -45,11 +47,11 @@ defmodule Genieos.MCP.Handlers.QueryDecisions do
     case Genieos.Search.semantic_search_adrs(query_string) do
       {:ok, results} ->
         filtered = filter_results(results, module_filter, tags_filter)
-        {:ok, filtered}
+        {{:ok, filtered}, nil}
 
       {:degraded, results, _reason} ->
         filtered = filter_results(results, module_filter, tags_filter)
-        {:ok, filtered}
+        {{:ok, filtered}, "semantic search degraded — using text fallback"}
     end
   end
 

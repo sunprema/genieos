@@ -15,6 +15,17 @@ defmodule Genieos.Embeddings.Client do
 
   @doc "Generates embeddings for the given list of texts using the configured client."
   def generate(texts) do
-    client().generate(texts)
+    provider = client()
+    start = System.monotonic_time(:millisecond)
+    result = provider.generate(texts)
+    latency_ms = System.monotonic_time(:millisecond) - start
+
+    :telemetry.execute(
+      [:genieos, :embeddings, :request, :stop],
+      %{latency_ms: latency_ms},
+      %{provider: provider, success: match?({:ok, _}, result)}
+    )
+
+    result
   end
 end

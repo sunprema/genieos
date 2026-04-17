@@ -3,7 +3,7 @@ defmodule GenieosWeb.AuthController do
   use AshAuthentication.Phoenix.Controller
 
   def success(conn, activity, user, _token) do
-    return_to = get_session(conn, :return_to) || ~p"/"
+    return_to = get_session(conn, :return_to) || ~p"/dashboard"
 
     message =
       case activity do
@@ -45,7 +45,7 @@ defmodule GenieosWeb.AuthController do
   end
 
   def sign_out(conn, _params) do
-    return_to = get_session(conn, :return_to) || ~p"/"
+    return_to = get_session(conn, :return_to) || ~p"/dashboard"
 
     conn
     |> clear_session(:genieos)

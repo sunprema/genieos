@@ -103,16 +103,30 @@ defmodule Genieos.Graph do
   Returns `{:ok, edges}` on success, `{:ok, []}` on NIF error (fail-open).
   """
   def get_edges_for_skill(skill_id) do
-    try do
-      {:ok, Native.get_edges_for_skill(skill_id) |> Enum.map(&decode_edge/1)}
-    rescue
-      e ->
-        Logger.error(
-          "[Graph] get_edges_for_skill failed: #{Exception.message(e)}, skill_id=#{skill_id}"
-        )
+    start = System.monotonic_time(:microsecond)
 
-        {:ok, []}
-    end
+    result =
+      try do
+        {:ok, Native.get_edges_for_skill(skill_id) |> Enum.map(&decode_edge/1)}
+      rescue
+        e ->
+          Logger.error(
+            "[Graph] get_edges_for_skill failed: #{Exception.message(e)}, skill_id=#{skill_id}"
+          )
+
+          {:ok, []}
+      end
+
+    duration_us = System.monotonic_time(:microsecond) - start
+    edge_count = result |> elem(1) |> length()
+
+    :telemetry.execute(
+      [:genieos, :graph, :traversal, :stop],
+      %{duration_us: duration_us, edge_count: edge_count},
+      %{skill_id: skill_id}
+    )
+
+    result
   end
 
   def get_all_edges_for_skill(skill_id) do

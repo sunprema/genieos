@@ -7,7 +7,7 @@ defmodule GenieosWeb.OverviewLiveTest do
   # ── Mount and stat cards ──────────────────────────────────────────────
 
   test "renders overview page with 4 stat cards", %{conn: conn} do
-    {:ok, _view, html} = live(conn, ~p"/")
+    {:ok, _view, html} = live(conn, ~p"/dashboard")
 
     assert html =~ "Active agents"
     assert html =~ "Accepted ADRs"
@@ -20,7 +20,7 @@ defmodule GenieosWeb.OverviewLiveTest do
     seed_accepted_adr!("PostgreSQL for persistence")
     seed_certified_skill!("run_migrations")
 
-    {:ok, _view, html} = live(conn, ~p"/")
+    {:ok, _view, html} = live(conn, ~p"/dashboard")
 
     # Two accepted ADRs should appear
     assert html =~ "Accepted ADRs"
@@ -31,7 +31,7 @@ defmodule GenieosWeb.OverviewLiveTest do
   test "decision registry shows seeded ADRs", %{conn: conn} do
     seed_accepted_adr!("Use Ash framework")
 
-    {:ok, _view, html} = live(conn, ~p"/")
+    {:ok, _view, html} = live(conn, ~p"/dashboard")
 
     assert html =~ "Use Ash framework"
     assert html =~ "Decision registry"
@@ -41,7 +41,7 @@ defmodule GenieosWeb.OverviewLiveTest do
     seed_accepted_adr!("Accepted decision")
     seed_proposed_adr!("Proposed decision")
 
-    {:ok, view, _html} = live(conn, ~p"/")
+    {:ok, view, _html} = live(conn, ~p"/dashboard")
 
     # Click "Accepted" filter
     html = view |> element("button.g-filter-pill", "Accepted") |> render_click()
@@ -54,7 +54,7 @@ defmodule GenieosWeb.OverviewLiveTest do
     seed_accepted_adr!("First ADR")
     seed_proposed_adr!("Second ADR")
 
-    {:ok, view, _html} = live(conn, ~p"/")
+    {:ok, view, _html} = live(conn, ~p"/dashboard")
 
     # Click accepted first, then all
     view |> element("button.g-filter-pill", "Accepted") |> render_click()
@@ -69,7 +69,7 @@ defmodule GenieosWeb.OverviewLiveTest do
   test "agent roster panel renders", %{conn: conn} do
     seed_agent!(role: :junior_patcher, external_id: "agent-test-j1")
 
-    {:ok, _view, html} = live(conn, ~p"/")
+    {:ok, _view, html} = live(conn, ~p"/dashboard")
 
     assert html =~ "Agent roster"
     assert html =~ "agent-test-j1"
@@ -80,7 +80,7 @@ defmodule GenieosWeb.OverviewLiveTest do
   test "skill library panel renders certified skills", %{conn: conn} do
     seed_certified_skill!("embed_texts")
 
-    {:ok, _view, html} = live(conn, ~p"/")
+    {:ok, _view, html} = live(conn, ~p"/dashboard")
 
     assert html =~ "Skill library"
     assert html =~ "embed_texts"
@@ -89,7 +89,7 @@ defmodule GenieosWeb.OverviewLiveTest do
   # ── Audit log panel ───────────────────────────────────────────────────
 
   test "audit log panel renders", %{conn: conn} do
-    {:ok, _view, html} = live(conn, ~p"/")
+    {:ok, _view, html} = live(conn, ~p"/dashboard")
 
     assert html =~ "Audit log"
   end
@@ -108,7 +108,7 @@ defmodule GenieosWeb.OverviewLiveTest do
       })
     end
 
-    {:ok, view, html} = live(conn, ~p"/")
+    {:ok, view, html} = live(conn, ~p"/dashboard")
 
     # Should show "Load more" button when there are more than 10 entries
     if html =~ "Load more" do
@@ -126,7 +126,7 @@ defmodule GenieosWeb.OverviewLiveTest do
     seed_locked_adr!("Use Ash for all data access")
     seed_proposed_adr!("Use Ash framework")
 
-    {:ok, view, html} = live(conn, ~p"/")
+    {:ok, view, html} = live(conn, ~p"/dashboard")
 
     # If conflict bar appears, dismiss it
     if html =~ "Policy conflict" do
@@ -138,7 +138,7 @@ defmodule GenieosWeb.OverviewLiveTest do
   # ── Sidebar ───────────────────────────────────────────────────────────
 
   test "overview page renders main panels", %{conn: conn} do
-    {:ok, _view, html} = live(conn, ~p"/")
+    {:ok, _view, html} = live(conn, ~p"/dashboard")
 
     assert html =~ "Decision registry"
     assert html =~ "Agent roster"
@@ -149,7 +149,7 @@ defmodule GenieosWeb.OverviewLiveTest do
   # ── PubSub update ─────────────────────────────────────────────────────
 
   test "PubSub adr_accepted refreshes ADR list", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/")
+    {:ok, view, _html} = live(conn, ~p"/dashboard")
 
     seed_accepted_adr!("Live updated ADR")
 

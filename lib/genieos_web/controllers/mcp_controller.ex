@@ -23,8 +23,7 @@ defmodule GenieosWeb.MCPController do
   def handle(conn, _params) do
     agent = conn.assigns.mcp_agent
 
-    with {:ok, body, conn} <- read_body(conn),
-         {:ok, request} <- parse_json(body),
+    with {:ok, request} <- parse_request(conn),
          :ok <- validate_jsonrpc(request) do
       request_id = Map.get(request, "id")
 
@@ -65,11 +64,21 @@ defmodule GenieosWeb.MCPController do
 
   # ── Private helpers ───────────────────────────────────────────────────────
 
-  defp parse_json(body) do
-    case Jason.decode(body) do
-      {:ok, map} when is_map(map) -> {:ok, map}
-      {:ok, _} -> {:error, :parse_error}
-      {:error, _} -> {:error, :parse_error}
+  defp parse_request(conn) do
+    case conn.body_params do
+      %Plug.Conn.Unfetched{} ->
+        with {:ok, body, _conn} <- read_body(conn),
+             {:ok, map} when is_map(map) <- Jason.decode(body) do
+          {:ok, map}
+        else
+          _ -> {:error, :parse_error}
+        end
+
+      params when is_map(params) ->
+        {:ok, params}
+
+      _ ->
+        {:error, :parse_error}
     end
   end
 

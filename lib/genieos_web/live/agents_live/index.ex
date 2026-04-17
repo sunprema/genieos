@@ -17,6 +17,9 @@ defmodule GenieosWeb.AgentsLive.Index do
       |> assign(:agents, agents)
       |> assign(:selected_agent, nil)
       |> assign(:slide_over_open, false)
+      |> assign(:register_open, false)
+      |> assign(:register_params, %{"external_id" => "", "role" => "junior_patcher"})
+      |> assign(:register_errors, [])
 
     {:ok, socket}
   end
@@ -40,6 +43,55 @@ defmodule GenieosWeb.AgentsLive.Index do
 
   def handle_event("close_slide_over", _params, socket) do
     {:noreply, assign(socket, slide_over_open: false, selected_agent: nil)}
+  end
+
+  def handle_event("open_register", _params, socket) do
+    {:noreply,
+     assign(socket,
+       register_open: true,
+       register_params: %{"external_id" => "", "role" => "junior_patcher"},
+       register_errors: []
+     )}
+  end
+
+  def handle_event("close_register", _params, socket) do
+    {:noreply, assign(socket, register_open: false, register_errors: [])}
+  end
+
+  def handle_event("register_agent", %{"external_id" => ext_id, "role" => role}, socket) do
+    ext_id = String.trim(ext_id)
+
+    cond do
+      ext_id == "" ->
+        {:noreply, assign(socket, register_errors: ["External ID is required"])}
+
+      true ->
+        attrs = %{
+          external_id: ext_id,
+          role: String.to_existing_atom(role),
+          status: :idle
+        }
+
+        case Agents.create_agent(attrs, authorize?: false) do
+          {:ok, _agent} ->
+            {:noreply,
+             socket
+             |> assign(:agents, load_agents())
+             |> assign(:register_open, false)
+             |> assign(:register_errors, [])
+             |> put_flash(
+               :info,
+               "Agent \"#{ext_id}\" registered. Use its External ID as the bearer token."
+             )}
+
+          {:error, %Ash.Error.Invalid{errors: errors}} ->
+            msgs = Enum.map(errors, &(&1.message || inspect(&1)))
+            {:noreply, assign(socket, register_errors: msgs)}
+
+          {:error, reason} ->
+            {:noreply, assign(socket, register_errors: [inspect(reason)])}
+        end
+    end
   end
 
   @impl true
@@ -119,10 +171,73 @@ defmodule GenieosWeb.AgentsLive.Index do
         <div class="g-page-title">Agents</div>
         <div class="g-page-sub">Registered AI agents and their compliance status</div>
       </div>
+      <button type="button" class="g-btn g-btn-primary" phx-click="open_register">
+        Register agent
+      </button>
     </div>
 
     <div :if={@agents == []} class="g-empty-state">
-      No agents registered yet. Agents register automatically when they make their first MCP call.
+      No agents registered yet.
+      <button
+        type="button"
+        class="g-btn g-btn-secondary"
+        style="margin-top:12px"
+        phx-click="open_register"
+      >
+        Register your first agent
+      </button>
+    </div>
+
+    <%!-- Register agent modal --%>
+    <div :if={@register_open} class="g-modal-overlay">
+      <div class="g-modal" phx-window-keydown="close_register" phx-key="Escape">
+        <div class="g-modal-header">
+          <div class="g-modal-title">Register agent</div>
+          <button type="button" class="g-modal-close" phx-click="close_register">✕</button>
+        </div>
+        <div class="g-modal-body">
+          <div class="g-info-box" style="margin-bottom:16px">
+            <div class="g-info-box-body">
+              The <strong>External ID</strong>
+              doubles as the bearer token. Paste it into
+              <code>Authorization: Bearer &lt;external_id&gt;</code>
+              in your MCP client config.
+            </div>
+          </div>
+          <form phx-submit="register_agent">
+            <div class="g-field">
+              <label class="g-field-label">External ID <span class="g-field-req">*</span></label>
+              <input
+                type="text"
+                name="external_id"
+                class="g-input"
+                value={@register_params["external_id"]}
+                placeholder="e.g. cursor-agent-prod"
+                autofocus
+              />
+              <div class="g-field-hint">Used as the bearer token in MCP calls.</div>
+            </div>
+            <div class="g-field">
+              <label class="g-field-label">Role</label>
+              <select name="role" class="g-select">
+                <option value="junior_patcher">Junior patcher</option>
+                <option value="code_reviewer">Code reviewer</option>
+                <option value="senior_architect">Senior architect</option>
+                <option value="devops">DevOps</option>
+              </select>
+            </div>
+            <div :if={@register_errors != []} class="g-field-error" style="margin-bottom:12px">
+              <div :for={err <- @register_errors}>{err}</div>
+            </div>
+            <div style="display:flex;gap:8px;justify-content:flex-end">
+              <button type="button" class="g-btn g-btn-ghost" phx-click="close_register">
+                Cancel
+              </button>
+              <button type="submit" class="g-btn g-btn-primary">Register</button>
+            </div>
+          </form>
+        </div>
+      </div>
     </div>
 
     <div :if={@agents != []} class="g-agent-table">

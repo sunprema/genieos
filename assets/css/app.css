@@ -767,8 +767,8 @@ button.g-toggle.on .g-toggle-slider::before { transform: translateX(14px); }
 /* ── Audit log table (full-page version) ─────────────────────────────────── */
 .g-audit-toolbar { margin-bottom: 12px; }
 .g-audit-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.g-select-sm { padding: 4px 10px; font-size: 12px; height: 30px; }
-.g-input-sm { padding: 4px 10px; font-size: 12px; height: 30px; width: 130px; }
+.g-select-sm { padding: 8px 10px; font-size: 12px; height: 40px; }
+.g-input-sm { padding: 4px 10px; font-size: 12px; height: 40px; width: 130px; }
 .g-audit-log-table { background: var(--g-bg-primary); border: 0.5px solid var(--g-border-secondary); border-radius: 12px; overflow: hidden; }
 .g-audit-log-head { display: grid; grid-template-columns: 90px 120px 80px 140px 1fr 70px 90px; padding: 7px 14px; background: var(--g-bg-secondary); font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--g-text-tertiary); border-bottom: 0.5px solid var(--g-border-tertiary); gap: 8px; }
 .g-audit-log-row { display: grid; grid-template-columns: 90px 120px 80px 140px 1fr 70px 90px; padding: 8px 14px; border-bottom: 0.5px solid var(--g-border-tertiary); align-items: center; gap: 8px; transition: background 0.1s; }
@@ -799,3 +799,11 @@ button.g-toggle.on .g-toggle-slider::before { transform: translateX(14px); }
 .g-approval-timer { font-size: 11px; color: var(--g-text-tertiary); background: var(--g-bg-secondary); padding: 3px 8px; border-radius: 99px; }
 .g-approval-card-meta { display: flex; flex-direction: column; }
 .g-approval-card-actions { display: flex; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 0.5px solid var(--g-border-tertiary); }
+
+/* ── Slice 11: Impact Graph ─────────────────────────────────────────── */
+.g-governed-skills-section { margin-top: 32px; padding-top: 24px; border-top: 0.5px solid var(--g-border-tertiary); }
+.g-impact-graph { display: flex; flex-direction: column; gap: 16px; margin-top: 12px; }
+.g-impact-graph svg text { user-select: none; }
+.g-impact-graph svg a:hover rect { stroke: var(--g-accent); stroke-width: 1.5px; }
+.g-impact-legend { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding-top: 4px; }
+.g-impact-legend-item { display: flex; align-items: center; gap: 6px; }

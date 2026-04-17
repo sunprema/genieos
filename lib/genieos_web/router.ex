@@ -39,7 +39,7 @@ defmodule GenieosWeb.Router do
     ash_authentication_live_session :authenticated_routes,
       layout: {GenieosWeb.Layouts, :app},
       on_mount: [GenieosWeb.ApprovalBarHooks] do
-      live "/", OverviewLive, :index
+      live "/dashboard", OverviewLive, :index
 
       live "/decisions", DecisionsLive.Index, :index
       live "/decisions/new", DecisionsLive.New, :new
@@ -114,6 +114,41 @@ defmodule GenieosWeb.Router do
     post "/", MCPController, :handle
   end
 
+  # Health and readiness probes — no auth required
+  scope "/", GenieosWeb do
+    get "/health", HealthController, :health
+    get "/ready", HealthController, :ready
+  end
+
+  # Oban dashboard behind HTTP Basic Auth
+  pipeline :oban_auth do
+    plug :oban_basic_auth
+  end
+
+  scope "/" do
+    pipe_through [:browser, :oban_auth]
+    oban_dashboard("/oban")
+  end
+
+  defp oban_basic_auth(conn, _opts) do
+    config = Application.get_env(:genieos, :oban_web_credentials, [])
+    username = Keyword.get(config, :username, "admin")
+    password = Keyword.get(config, :password, "changeme")
+
+    case Plug.BasicAuth.parse_basic_auth(conn) do
+      {u, p}
+      when byte_size(u) > 0 and byte_size(p) > 0 ->
+        if Plug.Crypto.secure_compare(u, username) and Plug.Crypto.secure_compare(p, password) do
+          conn
+        else
+          conn |> Plug.BasicAuth.request_basic_auth(realm: "Oban Dashboard") |> halt()
+        end
+
+      _ ->
+        conn |> Plug.BasicAuth.request_basic_auth(realm: "Oban Dashboard") |> halt()
+    end
+  end
+
   # Other scopes may use custom stacks.
   # scope "/api", GenieosWeb do
   #   pipe_through :api
@@ -121,11 +156,6 @@ defmodule GenieosWeb.Router do
 
   # Enable LiveDashboard and Swoosh mailbox preview in development
   if Application.compile_env(:genieos, :dev_routes) do
-    # If you want to use the LiveDashboard in production, you should put
-    # it behind authentication and allow only admins to access it.
-    # If your application does not have an admins-only section yet,
-    # you can use Plug.BasicAuth to set up some basic authentication
-    # as long as you are also using SSL (which you should anyway).
     import Phoenix.LiveDashboard.Router
 
     scope "/dev" do
@@ -133,12 +163,6 @@ defmodule GenieosWeb.Router do
 
       live_dashboard "/dashboard", metrics: GenieosWeb.Telemetry
       forward "/mailbox", Plug.Swoosh.MailboxPreview
-    end
-
-    scope "/" do
-      pipe_through :browser
-
-      oban_dashboard("/oban")
     end
   end
 

@@ -15,6 +15,9 @@ defmodule Genieos.Graph.Loader do
   def load do
     Logger.info("[Graph.Loader] Populating in-memory graph from database")
 
+    # Mark not-ready at start of (re)load
+    :persistent_term.put({:genieos, :graph_ready}, false)
+
     # Wipe first so a restart doesn't double-insert edges.
     Genieos.Graph.Native.reset_graph()
 
@@ -40,6 +43,8 @@ defmodule Genieos.Graph.Loader do
       "[Graph.Loader] Loaded #{Genieos.Graph.node_count()} nodes, " <>
         "#{Genieos.Graph.edge_count()} edges"
     )
+
+    :persistent_term.put({:genieos, :graph_ready}, true)
   end
 
   def start_link(_opts) do

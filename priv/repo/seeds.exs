@@ -179,7 +179,8 @@ skill1 =
         },
         "only_tag" => %{
           "type" => "string",
-          "description" => "Optional ExUnit tag to run exclusively, e.g. 'smoke' or 'integration'.",
+          "description" =>
+            "Optional ExUnit tag to run exclusively, e.g. 'smoke' or 'integration'.",
           "default" => ""
         },
         "max_failures" => %{
@@ -217,3 +218,82 @@ skill1 =
 certify!.(skill1)
 
 IO.puts("\nDone. #{Ash.count!(Genieos.Skills.Skill, authorize?: false)} skill(s) in database.\n")
+
+# ---------------------------------------------------------------------------
+# Graph edges — connect ADRs → Skills via typed governance edges
+# ---------------------------------------------------------------------------
+# Reload the records so we have current IDs regardless of skip vs create path
+require Ash.Query
+
+adr1 =
+  Genieos.Decisions.ADR
+  |> Ash.Query.filter(title == "Use Ash Framework for all data access")
+  |> Ash.read_one!(authorize?: false)
+
+adr2 =
+  Genieos.Decisions.ADR
+  |> Ash.Query.filter(title == "All MCP agent requests must authenticate with a bearer token")
+  |> Ash.read_one!(authorize?: false)
+
+skill1 =
+  Genieos.Skills.Skill
+  |> Ash.Query.filter(name == "run_test_suite")
+  |> Ash.read_one!(authorize?: false)
+
+upsert_edge! = fn attrs ->
+  existing =
+    Genieos.Graph.Edge
+    |> Ash.Query.filter(
+      source_id == ^attrs.source_id and
+        target_id == ^attrs.target_id and
+        edge_type == ^attrs.edge_type
+    )
+    |> Ash.read_one!(authorize?: false)
+
+  if existing do
+    IO.puts("  [skip] #{attrs.edge_type} edge #{attrs.source_id} → #{attrs.target_id}")
+    existing
+  else
+    {:ok, edge} = Genieos.Graph.create_edge(attrs, authorize?: false)
+    IO.puts("  [create] #{edge.edge_type} edge #{edge.source_id} → #{edge.target_id}")
+    edge
+  end
+end
+
+IO.puts("\nSeeding graph edges...")
+
+# ADR-001 governs run_test_suite: require ash_context argument (PRECONDITION)
+upsert_edge!.(%{
+  source_id: adr1.id,
+  target_id: skill1.id,
+  edge_type: :precondition,
+  enforcement_active: true,
+  metadata: %{
+    argument_name: "project_root",
+    argument_type: "string",
+    validation_expr: nil
+  },
+  created_by: "seed"
+})
+
+# ADR-001 also audits test runs (AUDIT edge)
+upsert_edge!.(%{
+  source_id: adr1.id,
+  target_id: skill1.id,
+  edge_type: :audit,
+  enforcement_active: true,
+  metadata: %{audit_fields: ["project_root", "path_filter"]},
+  created_by: "seed"
+})
+
+# ADR-002 governs run_test_suite: require authentication context (CONSTRAINT edge)
+upsert_edge!.(%{
+  source_id: adr2.id,
+  target_id: skill1.id,
+  edge_type: :constraint,
+  enforcement_active: true,
+  metadata: %{constraint_expr: "context.agent_id != nil"},
+  created_by: "seed"
+})
+
+IO.puts("\nDone. #{Ash.count!(Genieos.Graph.Edge, authorize?: false)} edge(s) in graph.\n")
