@@ -194,191 +194,234 @@
         The result: consistent, compliant, production-grade output at the speed of AI.
       </p>
       
-<!-- Graph diagram -->
+<!-- Governance flow animation -->
       <div class="lp-graph-container">
-        <svg
-          class="lp-graph"
-          viewBox="0 0 360 200"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <line
-            x1="180"
-            y1="100"
-            x2="80"
-            y2="40"
-            stroke="#b5622a"
-            stroke-width="1"
-            stroke-dasharray="4 3"
-            opacity="0.4"
-          />
-          <line
-            x1="180"
-            y1="100"
-            x2="280"
-            y2="40"
-            stroke="#b5622a"
-            stroke-width="1"
-            stroke-dasharray="4 3"
-            opacity="0.4"
-          />
-          <line
-            x1="180"
-            y1="100"
-            x2="60"
-            y2="150"
-            stroke="#1a5c54"
-            stroke-width="1"
-            stroke-dasharray="4 3"
-            opacity="0.4"
-          />
-          <line
-            x1="180"
-            y1="100"
-            x2="300"
-            y2="150"
-            stroke="#1a5c54"
-            stroke-width="1"
-            stroke-dasharray="4 3"
-            opacity="0.4"
-          />
-          <line
-            x1="80"
-            y1="40"
-            x2="280"
-            y2="40"
-            stroke="#0f0e0c"
-            stroke-width="0.5"
-            opacity="0.08"
-          />
+        <svg class="lp-graph" viewBox="0 0 360 210" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <!-- Motion paths for data packets -->
+            <path id="gmp-a2c" d="M 60,155 Q 120,128 180,100" />
+            <path id="gmp-c2adr" d="M 180,100 Q 130,70 80,40" />
+            <path id="gmp-c2skl" d="M 180,100 Q 230,70 280,40" />
+            <path id="gmp-c2a" d="M 180,100 Q 120,128 60,155" />
+          </defs>
 
+          <!-- ── Static base edges ─────────────────────────────────────── -->
+          <line x1="180" y1="100" x2="80" y2="40" stroke="#b5622a" stroke-width="1" stroke-dasharray="4 3" opacity="0.18" />
+          <line x1="180" y1="100" x2="280" y2="40" stroke="#b5622a" stroke-width="1" stroke-dasharray="4 3" opacity="0.18" />
+          <line x1="180" y1="100" x2="60" y2="155" stroke="#1a5c54" stroke-width="1" stroke-dasharray="4 3" opacity="0.18" />
+          <line x1="180" y1="100" x2="300" y2="155" stroke="#1a5c54" stroke-width="1" stroke-dasharray="4 3" opacity="0.18" />
+          <line x1="80" y1="40" x2="280" y2="40" stroke="#0f0e0c" stroke-width="0.5" opacity="0.06" />
+
+          <!-- ── Animated edge highlights ──────────────────────────────── -->
+          <!-- Agent → Center  (fires in both success T≈1s and blocked T≈10.5s) -->
+          <path d="M 60,155 Q 120,128 180,100" stroke="#1a5c54" stroke-width="2" stroke-linecap="round" opacity="0">
+            <animate attributeName="opacity" dur="14s" repeatCount="indefinite"
+              values="0; 0.9; 0.2; 0;   0;   0;   0.9; 0.2; 0"
+              keyTimes="0; 0.071; 0.18; 0.25; 0.571; 0.75; 0.786; 0.857; 1" />
+          </path>
+
+          <!-- Center → ADR  (both scenarios) -->
+          <path d="M 180,100 Q 130,70 80,40" stroke="#b5622a" stroke-width="2.5" stroke-linecap="round" opacity="0">
+            <animate attributeName="opacity" dur="14s" repeatCount="indefinite"
+              values="0; 0;     0.9;   0.2;   0;   0;     0.9;   0.2;   0"
+              keyTimes="0; 0.179; 0.214; 0.32; 0.4; 0.821; 0.857; 0.929; 1" />
+          </path>
+
+          <!-- Center → Skill  (success only) -->
+          <path d="M 180,100 Q 230,70 280,40" stroke="#b5622a" stroke-width="2.5" stroke-linecap="round" opacity="0">
+            <animate attributeName="opacity" dur="14s" repeatCount="indefinite"
+              values="0; 0;     0;     0.9;   0.2;   0;   0"
+              keyTimes="0; 0.214; 0.357; 0.393; 0.475; 0.6; 1" />
+          </path>
+
+          <!-- Center → Agent  (green = success) -->
+          <path d="M 180,100 Q 120,128 60,155" stroke="#2d9348" stroke-width="2" stroke-linecap="round" opacity="0">
+            <animate attributeName="opacity" dur="14s" repeatCount="indefinite"
+              values="0; 0;     0;     0.9;   0.2;   0;   0"
+              keyTimes="0; 0.214; 0.464; 0.514; 0.6; 0.65; 1" />
+          </path>
+
+          <!-- Center → Agent  (red = blocked) -->
+          <path d="M 180,100 Q 120,128 60,155" stroke="#c0392b" stroke-width="2" stroke-linecap="round" opacity="0">
+            <animate attributeName="opacity" dur="14s" repeatCount="indefinite"
+              values="0; 0;    0;     0;     0.9;   0.2;   0"
+              keyTimes="0; 0.5; 0.821; 0.893; 0.929; 0.971; 1" />
+          </path>
+
+          <!-- ── ADR Registry node ─────────────────────────────────────── -->
           <circle cx="80" cy="40" r="22" fill="white" stroke="#b5622a" stroke-width="1.5" />
+          <!-- Ripple on check (fires twice — success & blocked) -->
+          <circle cx="80" cy="40" fill="none" stroke="#b5622a" stroke-width="1.5" r="22" opacity="0">
+            <animate attributeName="r" dur="14s" repeatCount="indefinite"
+              values="22; 22;    28;   38; 22; 22;    28;   38; 22"
+              keyTimes="0; 0.25; 0.29; 0.35; 0.42; 0.857; 0.886; 0.929; 1" />
+            <animate attributeName="opacity" dur="14s" repeatCount="indefinite"
+              values="0; 0;    0.8;  0;  0;  0;     0.8;  0;    0"
+              keyTimes="0; 0.25; 0.29; 0.35; 0.42; 0.857; 0.886; 0.929; 1" />
+          </circle>
+          <!-- Red fill flash on blocked check -->
+          <circle cx="80" cy="40" r="22" fill="#c0392b" opacity="0">
+            <animate attributeName="opacity" dur="14s" repeatCount="indefinite"
+              values="0; 0;    0;     0.22; 0;    0"
+              keyTimes="0; 0.5; 0.886; 0.9; 0.943; 1" />
+          </circle>
+          <text x="80" y="37" text-anchor="middle" font-family="DM Mono,monospace" font-size="7" fill="#b5622a" dy="2">ADR</text>
+          <text x="80" y="47" text-anchor="middle" font-family="DM Mono,monospace" font-size="6" fill="#6b6659">Registry</text>
+
+          <!-- ── Skill Library node ────────────────────────────────────── -->
           <circle cx="280" cy="40" r="22" fill="white" stroke="#b5622a" stroke-width="1.5" />
+          <!-- Ripple on execution -->
+          <circle cx="280" cy="40" fill="none" stroke="#1a5c54" stroke-width="1.5" r="22" opacity="0">
+            <animate attributeName="r" dur="14s" repeatCount="indefinite"
+              values="22; 22;    28;   38; 22; 22"
+              keyTimes="0; 0.429; 0.464; 0.514; 0.57; 1" />
+            <animate attributeName="opacity" dur="14s" repeatCount="indefinite"
+              values="0; 0;     0.8;  0;  0;  0"
+              keyTimes="0; 0.429; 0.464; 0.514; 0.57; 1" />
+          </circle>
+          <text x="280" y="37" text-anchor="middle" font-family="DM Mono,monospace" font-size="7" fill="#b5622a" dy="2">Skill</text>
+          <text x="280" y="47" text-anchor="middle" font-family="DM Mono,monospace" font-size="6" fill="#6b6659">Library</text>
+
+          <!-- ── Secondary nodes ───────────────────────────────────────── -->
           <circle cx="60" cy="155" r="18" fill="white" stroke="#1a5c54" stroke-width="1" />
+          <!-- Agent glow: green on success, red on blocked -->
+          <circle cx="60" cy="155" r="18" fill="transparent" opacity="0">
+            <animate attributeName="fill" dur="14s" repeatCount="indefinite"
+              values="transparent; transparent; rgba(45,147,72,0.3); rgba(45,147,72,0); transparent; rgba(192,57,43,0.3); rgba(192,57,43,0); transparent"
+              keyTimes="0; 0.464; 0.536; 0.643; 0.857; 0.964; 0.993; 1" />
+            <animate attributeName="opacity" dur="14s" repeatCount="indefinite"
+              values="0; 0;     1;     0;    0;     1;     0;     0"
+              keyTimes="0; 0.464; 0.536; 0.643; 0.857; 0.964; 0.993; 1" />
+          </circle>
+          <text x="60" y="153" text-anchor="middle" font-family="DM Mono,monospace" font-size="6" fill="#1a5c54" dy="2">Agents</text>
+
           <circle cx="300" cy="155" r="18" fill="white" stroke="#1a5c54" stroke-width="1" />
-          <circle
-            cx="180"
-            cy="155"
-            r="16"
-            fill="white"
-            stroke="#0f0e0c"
-            stroke-width="0.5"
-            opacity="0.3"
-          />
+          <text x="300" y="153" text-anchor="middle" font-family="DM Mono,monospace" font-size="6" fill="#1a5c54" dy="2">Humans</text>
 
+          <circle cx="180" cy="155" r="16" fill="white" stroke="#0f0e0c" stroke-width="0.5" opacity="0.3" />
+          <text x="180" y="153" text-anchor="middle" font-family="DM Mono,monospace" font-size="6" fill="#b8b2a7" dy="2">pgvector</text>
+
+          <!-- ── genieos center node ────────────────────────────────────── -->
           <circle cx="180" cy="100" r="30" fill="#f5f0e8" stroke="#b5622a" stroke-width="2" />
-          <circle
-            cx="180"
-            cy="100"
-            r="24"
-            fill="white"
-            stroke="#b5622a"
-            stroke-width="1"
-            stroke-dasharray="3 2"
-          />
+          <circle cx="180" cy="100" r="24" fill="white" stroke="#b5622a" stroke-width="1" stroke-dasharray="3 2" />
+          <!-- Processing ring: spins when center is active -->
+          <circle cx="180" cy="100" r="28" fill="none" stroke="#b5622a" stroke-width="1.5" stroke-dasharray="10 6" opacity="0">
+            <animateTransform attributeName="transform" type="rotate" from="0 180 100" to="360 180 100" dur="2s" repeatCount="indefinite" />
+            <animate attributeName="opacity" dur="14s" repeatCount="indefinite"
+              values="0; 0;     0.75; 0.75; 0;    0;    0.75; 0.75; 0"
+              keyTimes="0; 0.114; 0.143; 0.357; 0.43; 0.714; 0.75; 0.857; 1" />
+          </circle>
+          <text x="180" y="97" text-anchor="middle" font-family="Playfair Display,serif" font-size="10" font-weight="900" fill="#0f0e0c" dy="2">GEN</text>
+          <text x="180" y="110" text-anchor="middle" font-family="Playfair Display,serif" font-size="10" font-weight="900" fill="#b5622a" dy="2">EOS</text>
 
-          <text
-            x="80"
-            y="37"
-            text-anchor="middle"
-            font-family="DM Mono,monospace"
-            font-size="7"
-            fill="#b5622a"
-            dy="2"
-          >
-            ADR
+          <!-- ── Data packets ───────────────────────────────────────────── -->
+          <!-- SUCCESS ① Agent→Center -->
+          <circle r="4.5" fill="#1a5c54" opacity="0">
+            <animate attributeName="opacity" dur="14s" repeatCount="indefinite"
+              values="0; 1;     1;     0;  0;  0"
+              keyTimes="0; 0.071; 0.179; 0.21; 0.5; 1" />
+            <animateMotion dur="14s" repeatCount="indefinite"
+              keyPoints="0; 0;     1;     1;   1;  1"
+              keyTimes="0; 0.071; 0.179; 0.21; 0.5; 1"
+              calcMode="linear">
+              <mpath href="#gmp-a2c" />
+            </animateMotion>
+          </circle>
+
+          <!-- SUCCESS ② Center→ADR -->
+          <circle r="4" fill="#b5622a" opacity="0">
+            <animate attributeName="opacity" dur="14s" repeatCount="indefinite"
+              values="0; 0;     1;     1;     0;    0;  0"
+              keyTimes="0; 0.179; 0.214; 0.286; 0.32; 0.5; 1" />
+            <animateMotion dur="14s" repeatCount="indefinite"
+              keyPoints="0; 0;     0;     1;     1;    1;  1"
+              keyTimes="0; 0.179; 0.214; 0.286; 0.32; 0.5; 1"
+              calcMode="linear">
+              <mpath href="#gmp-c2adr" />
+            </animateMotion>
+          </circle>
+
+          <!-- SUCCESS ③ Center→Skill -->
+          <circle r="4" fill="#b5622a" opacity="0">
+            <animate attributeName="opacity" dur="14s" repeatCount="indefinite"
+              values="0; 0;     1;     1;     0;    0;  0"
+              keyTimes="0; 0.357; 0.393; 0.464; 0.50; 0.6; 1" />
+            <animateMotion dur="14s" repeatCount="indefinite"
+              keyPoints="0; 0;     0;     1;     1;    1;  1"
+              keyTimes="0; 0.357; 0.393; 0.464; 0.50; 0.6; 1"
+              calcMode="linear">
+              <mpath href="#gmp-c2skl" />
+            </animateMotion>
+          </circle>
+
+          <!-- SUCCESS ④ Center→Agent (green result) -->
+          <circle r="5.5" fill="#2d9348" opacity="0">
+            <animate attributeName="opacity" dur="14s" repeatCount="indefinite"
+              values="0; 0;     1;     1;     0;    0"
+              keyTimes="0; 0.464; 0.5; 0.571; 0.62; 1" />
+            <animateMotion dur="14s" repeatCount="indefinite"
+              keyPoints="0; 0;     0;   1;     1;    1"
+              keyTimes="0; 0.464; 0.5; 0.571; 0.62; 1"
+              calcMode="linear">
+              <mpath href="#gmp-c2a" />
+            </animateMotion>
+          </circle>
+
+          <!-- BLOCKED ⑤ Agent→Center -->
+          <circle r="4.5" fill="#1a5c54" opacity="0">
+            <animate attributeName="opacity" dur="14s" repeatCount="indefinite"
+              values="0; 0;    1;     1;     0;    0"
+              keyTimes="0; 0.75; 0.786; 0.857; 0.886; 1" />
+            <animateMotion dur="14s" repeatCount="indefinite"
+              keyPoints="0; 0;    0;     1;     1;    1"
+              keyTimes="0; 0.75; 0.786; 0.857; 0.886; 1"
+              calcMode="linear">
+              <mpath href="#gmp-a2c" />
+            </animateMotion>
+          </circle>
+
+          <!-- BLOCKED ⑥ Center→ADR -->
+          <circle r="4" fill="#b5622a" opacity="0">
+            <animate attributeName="opacity" dur="14s" repeatCount="indefinite"
+              values="0; 0;     1;     1;     0;    0"
+              keyTimes="0; 0.857; 0.879; 0.929; 0.957; 1" />
+            <animateMotion dur="14s" repeatCount="indefinite"
+              keyPoints="0; 0;     0;     1;     1;    1"
+              keyTimes="0; 0.857; 0.879; 0.929; 0.957; 1"
+              calcMode="linear">
+              <mpath href="#gmp-c2adr" />
+            </animateMotion>
+          </circle>
+
+          <!-- BLOCKED ⑦ Center→Agent (red error) -->
+          <circle r="5.5" fill="#c0392b" opacity="0">
+            <animate attributeName="opacity" dur="14s" repeatCount="indefinite"
+              values="0; 0;     1;     1;     0;    0"
+              keyTimes="0; 0.893; 0.929; 0.971; 0.993; 1" />
+            <animateMotion dur="14s" repeatCount="indefinite"
+              keyPoints="0; 0;     0;     1;     1;    1"
+              keyTimes="0; 0.893; 0.929; 0.971; 0.993; 1"
+              calcMode="linear">
+              <mpath href="#gmp-c2a" />
+            </animateMotion>
+          </circle>
+
+          <!-- ── Status labels ─────────────────────────────────────────── -->
+          <text x="180" y="198" text-anchor="middle" font-family="DM Mono,monospace" font-size="7.5" fill="#1a5c54" letter-spacing="0.12em" opacity="0">
+            SKILL EXECUTING
+            <animate attributeName="opacity" dur="14s" repeatCount="indefinite"
+              values="0; 0;     0.85; 0;    0"
+              keyTimes="0; 0.393; 0.464; 0.6; 1" />
           </text>
-          <text
-            x="80"
-            y="47"
-            text-anchor="middle"
-            font-family="DM Mono,monospace"
-            font-size="6"
-            fill="#6b6659"
-          >
-            Registry
-          </text>
-          <text
-            x="280"
-            y="37"
-            text-anchor="middle"
-            font-family="DM Mono,monospace"
-            font-size="7"
-            fill="#b5622a"
-            dy="2"
-          >
-            Skill
-          </text>
-          <text
-            x="280"
-            y="47"
-            text-anchor="middle"
-            font-family="DM Mono,monospace"
-            font-size="6"
-            fill="#6b6659"
-          >
-            Library
-          </text>
-          <text
-            x="60"
-            y="153"
-            text-anchor="middle"
-            font-family="DM Mono,monospace"
-            font-size="6"
-            fill="#1a5c54"
-            dy="2"
-          >
-            Agents
-          </text>
-          <text
-            x="300"
-            y="153"
-            text-anchor="middle"
-            font-family="DM Mono,monospace"
-            font-size="6"
-            fill="#1a5c54"
-            dy="2"
-          >
-            Humans
-          </text>
-          <text
-            x="180"
-            y="153"
-            text-anchor="middle"
-            font-family="DM Mono,monospace"
-            font-size="6"
-            fill="#b8b2a7"
-            dy="2"
-          >
-            pgvector
-          </text>
-          <text
-            x="180"
-            y="97"
-            text-anchor="middle"
-            font-family="Playfair Display,serif"
-            font-size="10"
-            font-weight="900"
-            fill="#0f0e0c"
-            dy="2"
-          >
-            GEN
-          </text>
-          <text
-            x="180"
-            y="110"
-            text-anchor="middle"
-            font-family="Playfair Display,serif"
-            font-size="10"
-            font-weight="900"
-            fill="#b5622a"
-            dy="2"
-          >
-            EOS
+          <text x="180" y="198" text-anchor="middle" font-family="DM Mono,monospace" font-size="7.5" fill="#c0392b" letter-spacing="0.08em" opacity="0">
+            BLOCKED · ADR-004
+            <animate attributeName="opacity" dur="14s" repeatCount="indefinite"
+              values="0; 0;     0.85; 0.85; 0"
+              keyTimes="0; 0.857; 0.929; 0.971; 1" />
           </text>
         </svg>
         <div style="font-family:var(--f-mono); font-size:10px; color:var(--ink-faint); text-align:center; margin-top:8px;">
-          Real-time graph traversal · Rust NIF · &lt;5ms latency
+          Real-time governance · Rust NIF · &lt;5ms latency
         </div>
       </div>
     </div>
